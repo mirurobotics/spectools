@@ -8,6 +8,7 @@ from spectools.services.lint.analysis.analysis import (
     Operation,
     Rule,
     as_mapping,
+    component_ref,
     description_text,
     enum_strings,
 )
@@ -176,6 +177,20 @@ def test_description_text_strips_strings_only(
     description: object, expected: str
 ) -> None:
     assert description_text(description) == expected
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        ({"$ref": "#/components/parameters/limit"}, ("parameters", "limit")),
+        ({"$ref": "#/components/schemas"}, ("schemas", "")),
+        ({"$ref": "other.yaml#/Kind"}, None),
+        ({"$ref": 42}, None),
+        ("scalar", None),
+    ],
+)
+def test_component_ref_splits_section_and_name(node: object, expected: object) -> None:
+    assert component_ref(node) == expected
 
 
 @pytest.mark.parametrize(

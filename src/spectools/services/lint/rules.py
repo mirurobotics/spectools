@@ -10,6 +10,7 @@ from spectools.services.lint.expansionprops import expansionprops
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
+from spectools.services.lint.searchparity import searchparity
 from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.varnameparity import varnameparity
 from spectools.services.lint.varnameprefix import varnameprefix
@@ -26,6 +27,7 @@ def _checks() -> dict[Rule, Check]:
     return {
         Rule.ORDERBYDEFAULT: orderbydefault.check,
         Rule.EXPANSIONPARITY: expansionparity.check,
+        Rule.SEARCHPARITY: searchparity.check,
         Rule.VARNAMEPARITY: varnameparity.check,
         Rule.ORDERBYPAIRS: orderbypairs.check,
         Rule.ORDERBYFORMAT: orderbyformat.check,
@@ -55,6 +57,10 @@ def _descriptions() -> dict[Rule, str]:
         Rule.EXPANSIONPARITY: (
             "A *ListExpansion enum must hold the same values as its *Expansion enum, "
             "plus an optional total_count."
+        ),
+        Rule.SEARCHPARITY: (
+            "Each *_search_* parameter's suffix must be a value in its resource's "
+            "*Search enum, and each value must have a parameter."
         ),
         Rule.VARNAMEPARITY: (
             "enum and x-enum-varnames must both be arrays, the same length, "

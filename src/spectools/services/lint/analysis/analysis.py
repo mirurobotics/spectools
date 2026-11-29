@@ -13,6 +13,7 @@ class Rule(StrEnum):
     INVALIDINPUT = "MIRU000_INVALID_INPUT"
     ORDERBYDEFAULT = "MIRU001_ORDER_BY_DEFAULT_REQUIRED"
     EXPANSIONPARITY = "MIRU002_EXPANSION_LIST_CONGRUENCE"
+    SEARCHPARITY = "MIRU005_SEARCH_ENUM_PARAMETER_PARITY"
     VARNAMEPARITY = "MIRU006_ENUM_VARNAME_PARITY"
     ORDERBYPAIRS = "MIRU007_ORDER_BY_PAIR_COMPLETENESS"
     ORDERBYFORMAT = "MIRU008_ORDER_BY_VALUE_FORMAT"
@@ -144,10 +145,10 @@ class CheckInput:
 
     def resolve(self, node: object) -> object:
         """Follow a local components $ref one hop; None if its target is missing."""
-        ref = as_mapping(node).get("$ref")
-        if not isinstance(ref, str) or not ref.startswith("#/components/"):
+        target = component_ref(node)
+        if target is None:
             return node
-        section, _, name = ref.removeprefix("#/components/").partition("/")
+        section, name = target
         return self.components(section).get(name)
 
     def expansions(self) -> list[Expansion]:
@@ -206,6 +207,15 @@ def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
         for method in _METHODS
         if isinstance(fields.get(method), dict)
     ]
+
+
+def component_ref(node: object) -> tuple[str, str] | None:
+    """Split a node's local components $ref into section and name, if it has one."""
+    ref = as_mapping(node).get("$ref")
+    if not isinstance(ref, str) or not ref.startswith("#/components/"):
+        return None
+    section, _, name = ref.removeprefix("#/components/").partition("/")
+    return section, name
 
 
 def enum_strings(schema: object) -> list[str]:

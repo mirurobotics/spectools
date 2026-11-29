@@ -21,7 +21,10 @@ def _breaks_every_rule() -> dict[str, object]:
                 "Item": {"properties": {"id": {}}},
                 "ItemListExpansion": {"enum": ["owner"]},
             },
-            "parameters": {"Limit": {"description": "lowercase."}},
+            "parameters": {
+                "Limit": {"description": "lowercase."},
+                "item_search_tag": {"description": "Tag."},
+            },
         },
     }
 
