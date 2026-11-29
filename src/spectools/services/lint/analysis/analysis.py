@@ -62,6 +62,12 @@ class Operation:
         prefix = "webhook " if self.is_webhook else ""
         return f"Response {status} on {prefix}{self._subject()}"
 
+    def _subject(self) -> str:
+        op_id = self.fields.get("operationId", "<unnamed>")
+        if self.is_webhook:
+            return f"{self.route} (operationId={op_id})"
+        return f"{self.method.upper()} {self.route} (operationId={op_id})"
+
     def parameters(self) -> list[object]:
         """Return the path item's shared parameters, then the operation's own."""
         shared = self.path_item.get("parameters")
@@ -70,12 +76,6 @@ class Operation:
             *(shared if isinstance(shared, list) else []),
             *(own if isinstance(own, list) else []),
         ]
-
-    def _subject(self) -> str:
-        op_id = self.fields.get("operationId", "<unnamed>")
-        if self.is_webhook:
-            return f"{self.route} (operationId={op_id})"
-        return f"{self.method.upper()} {self.route} (operationId={op_id})"
 
 
 @dataclass(frozen=True)

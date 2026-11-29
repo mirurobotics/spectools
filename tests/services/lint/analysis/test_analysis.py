@@ -118,8 +118,8 @@ def test_operations_lists_paths_then_webhooks() -> None:
 
 
 def test_operation_parameters_lists_shared_then_own() -> None:
-    path_item = {"parameters": [{"name": "shared"}]}
-    fields = {"parameters": [{"name": "own"}]}
+    path_item: dict[object, object] = {"parameters": [{"name": "shared"}]}
+    fields: dict[object, object] = {"parameters": [{"name": "own"}]}
     operation = Operation("/a", "get", fields, path_item=path_item)
     assert operation.parameters() == [{"name": "shared"}, {"name": "own"}]
     assert Operation("/a", "get", {"parameters": "bad"}).parameters() == []

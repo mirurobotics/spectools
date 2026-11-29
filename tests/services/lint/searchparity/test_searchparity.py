@@ -101,7 +101,7 @@ def test_check_ranks_overlap_above_name() -> None:
         "DeviceSearch": {"enum": ["id"]},
         "ReleaseSearch": {"enum": ["id", "name", "version"]},
     }
-    parameters = {"dev_search_id": {}, "dev_search_name": {}}
+    parameters: dict[str, object] = {"dev_search_id": {}, "dev_search_name": {}}
     assert _messages(schemas, parameters) == [
         "Search enum values are missing matching *_search_ parameters: "
         "[\"version (schemas: ['ReleaseSearch'])\"]; parameter prefix: dev"
