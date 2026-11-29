@@ -1,4 +1,10 @@
-from spectools.services.lint.analysis.analysis import Finding, Rule
+from spectools.services.lint.analysis.analysis import (
+    CheckInput,
+    Finding,
+    Operation,
+    Rule,
+    as_mapping,
+)
 
 
 def test_finding_formats_as_error_line() -> None:
@@ -9,3 +15,48 @@ def test_finding_formats_as_error_line() -> None:
 def test_finding_sort_key_orders_by_path_rule_message() -> None:
     finding = Finding(Rule.INVALIDINPUT, "spec.yaml", "Bad.")
     assert finding.sort_key() == ("spec.yaml", "MIRU000_INVALID_INPUT", "Bad.")
+
+
+def test_operation_label_names_method_route_and_id() -> None:
+    operation = Operation("/devices", "get", {"operationId": "listDevices"})
+    assert operation.label() == "Operation GET /devices (operationId=listDevices)"
+
+
+def test_operation_label_names_webhook_without_method() -> None:
+    operation = Operation("deploy", "post", {}, is_webhook=True)
+    assert operation.label() == "Webhook deploy (operationId=<unnamed>)"
+
+
+def test_components_returns_section_or_empty_map() -> None:
+    spec = CheckInput("spec.yaml", {"components": {"schemas": {"Kind": {}}}})
+    assert spec.components("schemas") == {"Kind": {}}
+    assert spec.components("parameters") == {}
+    assert CheckInput("spec.yaml", "not a mapping").components("schemas") == {}
+
+
+def test_operations_lists_paths_then_webhooks() -> None:
+    document = {
+        "paths": {
+            "/b": {"get": {"operationId": "b"}},
+            "/a": {"post": {}, "get": {}, "parameters": [], "put": "not a mapping"},
+            "/c": "not a mapping",
+        },
+        "webhooks": {"deploy": {"post": {}}},
+    }
+    operations = CheckInput("spec.yaml", document).operations()
+    summary = [(item.route, item.method, item.is_webhook) for item in operations]
+    assert summary == [
+        ("/a", "get", False),
+        ("/a", "post", False),
+        ("/b", "get", False),
+        ("deploy", "post", True),
+    ]
+
+
+def test_operations_is_empty_for_scalar_document() -> None:
+    assert CheckInput("spec.yaml", None).operations() == []
+
+
+def test_as_mapping_returns_mappings_only() -> None:
+    assert as_mapping({"a": 1}) == {"a": 1}
+    assert as_mapping(["a"]) == {}

@@ -1,0 +1,39 @@
+import pytest
+
+from spectools.services.lint.analysis.analysis import CheckInput
+from spectools.services.lint.varnameprefix import varnameprefix
+
+
+@pytest.mark.parametrize(
+    "varnames",
+    [
+        ["KIND_A", "KIND_B"],
+        ["ONLY_ONE"],
+        ["ONLY_ONE", 42],
+        ["A_X", "B_Y"],
+        ["ALPHA", "BETA"],
+        "KIND_A",
+    ],
+)
+def test_check_accepts_consistent_or_conventionless_varnames(
+    varnames: object,
+) -> None:
+    assert _messages({"Kind": {"x-enum-varnames": varnames}}) == []
+
+
+def test_check_reports_outliers_from_dominant_prefix() -> None:
+    schemas = {"Kind": {"x-enum-varnames": ["KIND_A", "KIND_B", "OTHER_C", "D"]}}
+    assert _messages(schemas) == [
+        "Kind x-enum-varnames should all start with 'KIND_' "
+        "but found outliers: ['D', 'OTHER_C']"
+    ]
+
+
+def test_check_ignores_non_mapping_schemas() -> None:
+    assert _messages({"Kind": "not a mapping"}) == []
+
+
+def _messages(schemas: dict[str, object]) -> list[str]:
+    document = {"components": {"schemas": schemas}}
+    findings = varnameprefix.check(CheckInput("spec.yaml", document))
+    return [finding.message for finding in findings]

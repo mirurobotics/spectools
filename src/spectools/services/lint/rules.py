@@ -1,7 +1,10 @@
 from collections.abc import Callable
 
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
+from spectools.services.lint.bodyrequired import bodyrequired
+from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.varnameparity import varnameparity
+from spectools.services.lint.varnameprefix import varnameprefix
 
 type Check = Callable[[CheckInput], list[Finding]]
 
@@ -14,6 +17,9 @@ def run_checks(spec: CheckInput) -> list[Finding]:
 def _checks() -> dict[Rule, Check]:
     return {
         Rule.VARNAMEPARITY: varnameparity.check,
+        Rule.VARNAMEPREFIX: varnameprefix.check,
+        Rule.SUMMARYLEN: summarylen.check,
+        Rule.BODYREQUIRED: bodyrequired.check,
     }
 
 
@@ -30,4 +36,10 @@ def _descriptions() -> dict[Rule, str]:
             "enum and x-enum-varnames must both be arrays, the same length, "
             "with unique non-empty varnames."
         ),
+        Rule.VARNAMEPREFIX: (
+            "All x-enum-varnames within a schema must share a common "
+            "SCREAMING_SNAKE prefix."
+        ),
+        Rule.SUMMARYLEN: "Operation and webhook summaries must be 2 words or fewer.",
+        Rule.BODYREQUIRED: "Every requestBody must set required: true.",
     }
