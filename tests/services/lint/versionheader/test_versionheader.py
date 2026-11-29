@@ -5,7 +5,10 @@ from spectools.services.lint.versionheader import versionheader
 
 
 def test_check_skips_specs_without_the_header() -> None:
-    document = {"paths": {"/devices": {"get": {"operationId": "listDevices"}}}}
+    document = {
+        "paths": {"/devices": {"get": {"operationId": "listDevices"}}},
+        "components": {"parameters": {"Limit": {"name": "limit", "in": "query"}}},
+    }
     assert versionheader.check(CheckInput("spec.yaml", document)) == []
 
 

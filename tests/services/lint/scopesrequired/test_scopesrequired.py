@@ -11,7 +11,8 @@ def test_check_reports_operations_without_scopes() -> None:
         "get": {"x-scopes": []},
         "post": {"operationId": "createDevice"},
     }
-    assert _messages({"paths": {"/devices": item}}) == [
+    webhooks = {"deployed": {"post": {"operationId": "deployed"}}}
+    assert _messages({"paths": {"/devices": item}, "webhooks": webhooks}) == [
         "Operation POST /devices (operationId=createDevice) "
         "is missing the x-scopes extension."
     ]
