@@ -5,6 +5,8 @@ from spectools.services.lint.analysis.analysis import (
     Finding,
     Operation,
     Rule,
+    description_text,
+    is_sentence,
 )
 
 _REQUIRED_KEYS: Final = frozenset(("slug", "required"))
@@ -15,8 +17,7 @@ def check(spec: CheckInput) -> list[Finding]:
     """Report path operation x-scopes entries that break the entry format."""
     return [
         Finding(Rule.SCOPESFORMAT, spec.path, message)
-        for operation in spec.operations()
-        if not operation.is_webhook
+        for operation in spec.path_operations()
         for message in _operation_messages(operation)
     ]
 
@@ -59,10 +60,9 @@ def _required_messages(entry: dict[object, object]) -> list[str]:
         return [" must not have 'condition' when required is true."]
     if required:
         return []
-    condition = entry.get("condition")
-    text = condition.strip() if isinstance(condition, str) else ""
-    if not text:
+    condition = description_text(entry.get("condition"))
+    if not condition:
         return [" requires a non-empty 'condition' when required is false."]
-    if text[0].isupper() and text.endswith("."):
+    if is_sentence(condition):
         return []
     return [".condition must start with a capital letter and end with a period."]

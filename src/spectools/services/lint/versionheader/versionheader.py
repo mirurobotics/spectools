@@ -21,8 +21,8 @@ def check(spec: CheckInput) -> list[Finding]:
             spec.path,
             f"{operation.label()} is missing the Miru-Version header parameter.",
         )
-        for operation in spec.operations()
-        if not operation.is_webhook and not _has_header(spec, operation)
+        for operation in spec.path_operations()
+        if not _has_header(spec, operation)
     ]
 
 

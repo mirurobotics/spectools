@@ -3,7 +3,7 @@ from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report path operations without x-scopes, once any path operation has it."""
-    operations = [item for item in spec.operations() if not item.is_webhook]
+    operations = spec.path_operations()
     if not any("x-scopes" in operation.fields for operation in operations):
         return []
     return [

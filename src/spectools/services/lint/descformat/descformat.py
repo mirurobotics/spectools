@@ -1,4 +1,9 @@
-from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
+from spectools.services.lint.analysis.analysis import (
+    CheckInput,
+    Finding,
+    Rule,
+    is_sentence,
+)
 
 
 def check(spec: CheckInput) -> list[Finding]:
@@ -11,9 +16,5 @@ def check(spec: CheckInput) -> list[Finding]:
             "and end with a period.",
         )
         for item in spec.documentable()
-        if _is_misformatted(item.text)
+        if item.text and not is_sentence(item.text)
     ]
-
-
-def _is_misformatted(text: str) -> bool:
-    return bool(text) and (not text[0].isupper() or not text.endswith("."))

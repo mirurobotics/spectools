@@ -38,8 +38,7 @@ def check(spec: CheckInput) -> list[Finding]:
     found = _long_descriptions(spec.document)
     operations: set[_Pointer] = {
         ("paths", item.route, item.method)
-        for item in spec.operations()
-        if not item.is_webhook
+        for item in spec.path_operations()
     }
     return [
         Finding(

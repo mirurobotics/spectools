@@ -9,9 +9,8 @@ def check(spec: CheckInput) -> list[Finding]:
             spec.path,
             f"{operation.label()} has a requestBody without required: true.",
         )
-        for operation in spec.operations()
-        if not operation.is_webhook
-        and _is_optional(spec.resolve(operation.fields.get("requestBody")))
+        for operation in spec.path_operations()
+        if _is_optional(spec.resolve(operation.fields.get("requestBody")))
     ]
 
 

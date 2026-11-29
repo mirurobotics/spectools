@@ -11,6 +11,7 @@ from spectools.services.lint.analysis.analysis import (
     component_ref,
     description_text,
     enum_strings,
+    is_sentence,
 )
 
 
@@ -136,6 +137,15 @@ def test_operations_is_empty_for_scalar_document() -> None:
     assert CheckInput("spec.yaml", None).operations() == []
 
 
+def test_path_operations_leaves_out_webhooks() -> None:
+    document = {
+        "paths": {"/a": {"get": {"operationId": "a"}}},
+        "webhooks": {"deploy": {"post": {"operationId": "deploy"}}},
+    }
+    operations = CheckInput("spec.yaml", document).path_operations()
+    assert [item.route for item in operations] == ["/a"]
+
+
 def test_documentable_lists_operations_and_responses() -> None:
     responses = {
         "200": {"description": "OK."},
@@ -192,6 +202,14 @@ def test_description_text_strips_strings_only(
     description: object, expected: str
 ) -> None:
     assert description_text(description) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("Text.", True), ("text.", False), ("Text", False), ("", False)],
+)
+def test_is_sentence_needs_capital_and_period(text: str, expected: bool) -> None:
+    assert is_sentence(text) is expected
 
 
 @pytest.mark.parametrize(
