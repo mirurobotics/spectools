@@ -20,12 +20,12 @@ def check(spec: CheckInput) -> list[Finding]:
     ]
 
 
+def _is_optional(body: object) -> bool:
+    return isinstance(body, dict) and body.get("required") is not True
+
+
 def _resolve(body: object, bodies: dict[object, object]) -> object:
     ref = as_mapping(body).get("$ref")
     if not isinstance(ref, str):
         return body
     return bodies.get(ref.removeprefix("#/components/requestBodies/"))
-
-
-def _is_optional(body: object) -> bool:
-    return isinstance(body, dict) and body.get("required") is not True
