@@ -1,6 +1,7 @@
 from spectools.services.lint.analysis.analysis import CheckInput
 from spectools.services.lint.searchparity import searchparity
 
+
 def test_check_accepts_matching_parameters() -> None:
     schemas: dict[str, object] = {
         "ItemOrderBy": {},
@@ -40,6 +41,10 @@ def test_check_reports_parameters_without_values() -> None:
     ]
 
 
+def _order_bys() -> dict[str, object]:
+    return {"schema": {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}}
+
+
 def test_check_reports_parameters_without_any_schema() -> None:
     assert _messages({}, {"thing_search_x": {}}) == [
         "Search parameters are missing matching *Search enum values: "
@@ -76,6 +81,3 @@ def _messages(schemas: object, parameters: object, paths: object = None) -> list
     findings = searchparity.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]
 
-
-def _order_bys() -> dict[str, object]:
-    return {"schema": {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}}
