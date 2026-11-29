@@ -1,5 +1,3 @@
-from typing import Final
-
 from spectools.services.lint.analysis.analysis import (
     TOTAL_COUNT,
     CheckInput,
@@ -9,45 +7,46 @@ from spectools.services.lint.analysis.analysis import (
     enum_strings,
 )
 
-_SCHEMA_REF: Final = "#/components/schemas/"
-
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report Expansion enum values that name no property of their resource schema."""
-    schemas = spec.components("schemas")
     expansions = spec.schemas_with_suffix("Expansion").items()
     return [
         Finding(Rule.EXPANSIONPROPS, spec.path, message)
         for name, schema in expansions
-        for message in _unknown(name, schema, schemas)
+        for message in _unknown(spec, name, schema)
     ]
 
 
-def _unknown(name: str, schema: object, schemas: dict[object, object]) -> list[str]:
+def _unknown(spec: CheckInput, name: str, schema: object) -> list[str]:
     suffix = "ListExpansion" if name.endswith("ListExpansion") else "Expansion"
     base = name.removesuffix(suffix)
-    properties = _properties(base, schemas)
+    properties = _properties(spec, base)
     invalid = sorted(
         value
         for value in enum_strings(schema)
-        if value != TOTAL_COUNT and not _is_property(value, properties, schemas)
+        if value != TOTAL_COUNT and not _is_property(spec, value, properties)
     )
     if not properties or not invalid:
         return []
     return [f"{name} has values that are not properties of {base}: {invalid}"]
 
 
-def _properties(name: str, schemas: dict[object, object]) -> set[str]:
+def _properties(spec: CheckInput, name: str) -> set[str]:
     found: set[str] = set()
-    pending = [name]
     seen: set[str] = set()
+    pending = [spec.components("schemas").get(name)]
     while pending:
-        current = pending.pop()
-        seen.add(current)
-        schema = as_mapping(schemas.get(current))
+        schema = as_mapping(pending.pop())
         entries = _all_of(schema)
         found.update(_names(schema), *(_names(entry) for entry in entries))
-        pending.extend(ref for ref in _refs(entries) if ref not in seen)
+        linked = [
+            entry
+            for entry in entries
+            if "$ref" in entry and str(entry["$ref"]) not in seen
+        ]
+        seen.update(str(entry["$ref"]) for entry in linked)
+        pending.extend(spec.resolve(entry) for entry in linked)
     return found
 
 
@@ -62,18 +61,7 @@ def _names(schema: dict[object, object]) -> set[str]:
     return {str(prop) for prop in as_mapping(schema.get("properties"))}
 
 
-def _refs(entries: list[dict[object, object]]) -> list[str]:
-    refs = [entry.get("$ref") for entry in entries]
-    return [
-        ref.removeprefix(_SCHEMA_REF)
-        for ref in refs
-        if isinstance(ref, str) and ref.startswith(_SCHEMA_REF)
-    ]
-
-
-def _is_property(
-    value: str, properties: set[str], schemas: dict[object, object]
-) -> bool:
+def _is_property(spec: CheckInput, value: str, properties: set[str]) -> bool:
     if value in properties or any(prop.startswith(f"{value}_") for prop in properties):
         return True
     parts = value.split("_")
@@ -81,4 +69,5 @@ def _is_property(
         "".join(part.capitalize() for part in parts[start:])
         for start in range(len(parts))
     )
+    schemas = spec.components("schemas")
     return any(name in schemas for name in names)
