@@ -1,4 +1,3 @@
-import os
 from collections import Counter
 
 from spectools.services.lint.analysis.analysis import (
@@ -22,12 +21,12 @@ def check(spec: CheckInput) -> list[Finding]:
 
 def _check_schema(name: str, schema: object) -> str | None:
     names = _varnames(schema)
-    if len(names) < 2 or "_" in os.path.commonprefix(names):
+    counts = Counter(_head(item) for item in names if "_" in item)
+    if not counts:
         return None
-    counts = Counter(_prefix(item) for item in names if "_" in item)
-    if not counts or counts.most_common(1)[0][1] < 2:
+    dominant, count = counts.most_common(1)[0]
+    if count < 2 or count == len(names):
         return None
-    dominant = counts.most_common(1)[0][0]
     outliers = sorted(item for item in names if not item.startswith(dominant))
     return (
         f"{name} x-enum-varnames should all start with {dominant!r} "
@@ -42,5 +41,5 @@ def _varnames(schema: object) -> list[str]:
     return [item for item in varnames if isinstance(item, str) and item]
 
 
-def _prefix(name: str) -> str:
-    return name[: name.rfind("_") + 1]
+def _head(name: str) -> str:
+    return name[: name.find("_") + 1]

@@ -18,6 +18,23 @@ def test_check_reports_optional_operation_body(body: object) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        ("#/components/requestBodies/Required", 0),
+        ("#/components/requestBodies/Optional", 1),
+        ("#/missing", 0),
+    ],
+)
+def test_check_resolves_referenced_bodies(ref: str, expected: int) -> None:
+    bodies = {"Required": {"required": True}, "Optional": {}}
+    document = {
+        "paths": {"/devices": {"post": {"requestBody": {"$ref": ref}}}},
+        "components": {"requestBodies": bodies},
+    }
+    assert len(_messages(document)) == expected
+
+
 def test_check_reports_optional_webhook_body() -> None:
     webhook = {"operationId": "deployed", "requestBody": {}}
     assert _messages({"webhooks": {"deployed": {"post": webhook}}}) == [
@@ -26,6 +43,6 @@ def test_check_reports_optional_webhook_body() -> None:
     ]
 
 
-def _messages(document: dict[str, object]) -> list[str]:
+def _messages(document: object) -> list[str]:
     findings = bodyrequired.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]

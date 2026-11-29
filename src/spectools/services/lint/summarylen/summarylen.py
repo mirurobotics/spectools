@@ -28,6 +28,5 @@ def _check_operation(operation: Operation) -> str | None:
     if words <= _MAX_WORDS:
         return None
     return (
-        f"{operation.label()} summary is {words} words "
-        f'(max {_MAX_WORDS}): "{summary}"'
+        f'{operation.label()} summary is {words} words (max {_MAX_WORDS}): "{summary}"'
     )

@@ -12,12 +12,11 @@ from spectools.services.lint.varnameprefix import varnameprefix
         ["ONLY_ONE", 42],
         ["A_X", "B_Y"],
         ["ALPHA", "BETA"],
+        ["STATUS_IN_PROGRESS", "STATUS_DONE"],
         "KIND_A",
     ],
 )
-def test_check_accepts_consistent_or_conventionless_varnames(
-    varnames: object,
-) -> None:
+def test_check_accepts_consistent_varnames(varnames: object) -> None:
     assert _messages({"Kind": {"x-enum-varnames": varnames}}) == []
 
 
@@ -29,11 +28,19 @@ def test_check_reports_outliers_from_dominant_prefix() -> None:
     ]
 
 
+def test_check_compares_first_segments_of_multi_word_varnames() -> None:
+    varnames = ["STATUS_IN_PROGRESS", "STATUS_IN_REVIEW", "STATUS_DONE", "OTHER"]
+    assert _messages({"Status": {"x-enum-varnames": varnames}}) == [
+        "Status x-enum-varnames should all start with 'STATUS_' "
+        "but found outliers: ['OTHER']"
+    ]
+
+
 def test_check_ignores_non_mapping_schemas() -> None:
     assert _messages({"Kind": "not a mapping"}) == []
 
 
-def _messages(schemas: dict[str, object]) -> list[str]:
+def _messages(schemas: object) -> list[str]:
     document = {"components": {"schemas": schemas}}
     findings = varnameprefix.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]
