@@ -1,11 +1,12 @@
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from spectools.commands.root import run
 
-_CLEAN = "components:\n  schemas:\n    Status:\n      enum: [a]\n"
-_UNEQUAL = (
+_CLEAN: Final = "components:\n  schemas:\n    Status:\n      enum: [a]\n"
+_UNEQUAL: Final = (
     "components:\n  schemas:\n    Status:\n"
     "      enum: [a, b]\n      x-enum-varnames: [STATUS_A]\n"
 )

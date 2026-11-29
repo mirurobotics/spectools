@@ -10,14 +10,6 @@ class Rule(StrEnum):
 
 
 @dataclass(frozen=True)
-class CheckInput:
-    """One parsed spec for the rule checks."""
-
-    path: str
-    document: object
-
-
-@dataclass(frozen=True)
 class Finding:
     """A single lint violation in one spec file."""
 
@@ -31,3 +23,11 @@ class Finding:
     def sort_key(self) -> tuple[str, str, str]:
         """Order findings by file, then rule, then message."""
         return (self.path, self.rule, self.message)
+
+
+@dataclass(frozen=True)
+class CheckInput:
+    """One parsed spec for the rule checks."""
+
+    path: str
+    document: object

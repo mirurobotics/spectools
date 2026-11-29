@@ -1,16 +1,17 @@
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
 from spectools.services.lint.lint import run_lint
 
-_SCALAR_VARNAMES = (
+_SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
     "    Kind:\n      enum: [a]\n      x-enum-varnames: KIND_A\n"
     "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
 )
-_BOTH_ARRAYS = "enum and x-enum-varnames must both be arrays."
+_BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
 
 
 @pytest.fixture
@@ -18,11 +19,6 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run from a temporary directory, so findings show paths relative to it."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
-
-
-def _write(path: Path, text: str) -> Path:
-    path.write_text(text, encoding="utf-8")
-    return path
 
 
 def test_run_lint_reports_missing_file(in_tmp: Path) -> None:
@@ -58,3 +54,8 @@ def test_run_lint_keeps_paths_outside_cwd(
     monkeypatch.chdir(Path(__file__).parent)
     spec = _write(tmp_path / "spec.yaml", _SCALAR_VARNAMES)
     assert {finding.path for finding in run_lint([spec])} == {spec.as_posix()}
+
+
+def _write(path: Path, text: str) -> Path:
+    path.write_text(text, encoding="utf-8")
+    return path
