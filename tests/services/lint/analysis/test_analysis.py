@@ -55,8 +55,12 @@ def test_expansions_split_resource_and_list() -> None:
     }
     spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
     assert spec.expansions() == [
-        Expansion("DeviceExpansion", "Device", False, {}),
-        Expansion("DeviceListExpansion", "Device", True, {}),
+        Expansion("Device", False, {}),
+        Expansion("Device", True, {}),
+    ]
+    assert [item.name for item in spec.expansions()] == [
+        "DeviceExpansion",
+        "DeviceListExpansion",
     ]
 
 

@@ -89,7 +89,6 @@ def description_text(description: object) -> str:
 class Expansion:
     """An *Expansion or *ListExpansion schema and the resource it expands."""
 
-    name: str
     resource: str
     is_list: bool
     schema: object
@@ -98,7 +97,12 @@ class Expansion:
     def of(cls, name: str, schema: object) -> Self:
         """Split a schema name into its resource and whether it is a list."""
         base = name.removesuffix("Expansion")
-        return cls(name, base.removesuffix("List"), base.endswith("List"), schema)
+        return cls(base.removesuffix("List"), base.endswith("List"), schema)
+
+    @property
+    def name(self) -> str:
+        """Return the schema's name."""
+        return f"{self.resource}{'List' if self.is_list else ''}Expansion"
 
 
 @dataclass(frozen=True)
