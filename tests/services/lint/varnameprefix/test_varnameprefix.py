@@ -28,7 +28,7 @@ def test_check_reports_outliers_from_dominant_prefix() -> None:
     ]
 
 
-def test_check_compares_first_segments_of_multi_word_varnames() -> None:
+def test_check_groups_multi_word_varnames_by_head() -> None:
     varnames = ["STATUS_IN_PROGRESS", "STATUS_IN_REVIEW", "STATUS_DONE", "OTHER"]
     assert _messages({"Status": {"x-enum-varnames": varnames}}) == [
         "Status x-enum-varnames should all start with 'STATUS_' "
