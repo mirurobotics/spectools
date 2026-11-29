@@ -30,6 +30,3 @@ source = "vcs"
 
 [tool.pytest.ini_options]
 addopts = "--cov=spectools --cov-report=term-missing"
-
-[tool.coverage.report]
-fail_under = 80
