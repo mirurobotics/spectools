@@ -58,7 +58,7 @@ def _descriptions() -> dict[Rule, str]:
         ),
         Rule.ORDERBYFORMAT: (
             "Every string value in an *OrderBy enum must match field:asc or "
-            "field:desc, with a lowercase field."
+            "field:desc, with a field of lowercase letters and underscores."
         ),
         Rule.VARNAMEPREFIX: (
             "A schema's x-enum-varnames must all start with their most common "
