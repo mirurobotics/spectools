@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final
+from typing import Final, Self
 
 _METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
@@ -65,7 +65,13 @@ class Documentable:
     """A spec element that must carry a description."""
 
     label: str
-    description: object
+    text: str
+
+    @classmethod
+    def of(cls, label: str, description: object) -> Self:
+        """Keep the description's stripped text, or "" when it isn't a string."""
+        text = description.strip() if isinstance(description, str) else ""
+        return cls(label, text)
 
 
 @dataclass(frozen=True)
@@ -81,7 +87,7 @@ class CheckInput:
         parameters = self.components("parameters").items()
         return [
             *(
-                Documentable(item.label(), item.fields.get("description"))
+                Documentable.of(item.label(), item.fields.get("description"))
                 for item in operations
             ),
             *(found for item in operations for found in _responses(self, item)),
@@ -91,7 +97,7 @@ class CheckInput:
                 for found in _schema_properties(str(name), schema)
             ),
             *(
-                Documentable(
+                Documentable.of(
                     f"Component parameter {name}", parameter.get("description")
                 )
                 for name, parameter in parameters
@@ -123,7 +129,7 @@ def _responses(spec: CheckInput, operation: Operation) -> list[Documentable]:
     responses = as_mapping(operation.fields.get("responses")).items()
     resolved = [(status, spec.resolve(response)) for status, response in responses]
     return [
-        Documentable(operation.response_label(status), response.get("description"))
+        Documentable.of(operation.response_label(status), response.get("description"))
         for status, response in resolved
         if isinstance(response, dict) and "$ref" not in response
     ]
@@ -134,7 +140,7 @@ def _schema_properties(name: str, schema: object) -> list[Documentable]:
     all_of = fields.get("allOf")
     entries = [fields, *(all_of if isinstance(all_of, list) else [])]
     return [
-        Documentable(f"Property {name}.{prop}", prop_schema.get("description"))
+        Documentable.of(f"Property {name}.{prop}", prop_schema.get("description"))
         for entry in entries
         for prop, prop_schema in as_mapping(as_mapping(entry).get("properties")).items()
         if isinstance(prop_schema, dict) and "$ref" not in prop_schema

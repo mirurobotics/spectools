@@ -11,12 +11,9 @@ def check(spec: CheckInput) -> list[Finding]:
             "and end with a period.",
         )
         for item in spec.documentable()
-        if _is_misformatted(item.description)
+        if _is_misformatted(item.text)
     ]
 
 
-def _is_misformatted(description: object) -> bool:
-    if not isinstance(description, str) or not description.strip():
-        return False
-    text = description.strip()
-    return not text[0].isupper() or not text.endswith(".")
+def _is_misformatted(text: str) -> bool:
+    return bool(text) and (not text[0].isupper() or not text.endswith("."))

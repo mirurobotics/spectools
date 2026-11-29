@@ -107,7 +107,7 @@ def test_documentable_lists_operations_and_responses() -> None:
     }
     assert CheckInput("spec.yaml", document).documentable() == [
         Documentable("Operation GET /devices (operationId=list)", "Lists."),
-        Documentable("Webhook built (operationId=built)", None),
+        Documentable("Webhook built (operationId=built)", ""),
         Documentable("Response 200 on GET /devices (operationId=list)", "OK."),
         Documentable("Response 404 on GET /devices (operationId=list)", "Not found."),
         Documentable("Response 200 on webhook built (operationId=built)", "Ack."),
@@ -133,7 +133,7 @@ def test_documentable_lists_properties_and_parameters() -> None:
     }
     assert CheckInput("spec.yaml", document).documentable() == [
         Documentable("Property Device.name", "Name."),
-        Documentable("Property Device.kind", None),
+        Documentable("Property Device.kind", ""),
         Documentable("Component parameter Limit", "Max."),
     ]
 
