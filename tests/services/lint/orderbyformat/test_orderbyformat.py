@@ -8,7 +8,15 @@ def test_check_accepts_field_direction_values() -> None:
 
 
 def test_check_reports_invalid_values() -> None:
-    values = ["Name:asc", "name", "name:up", "a:b:asc", "name:ascending", "field2:asc"]
+    values = [
+        "Name:asc",
+        "name",
+        "name:up",
+        "a:b:asc",
+        "name:ascending",
+        "field2:asc",
+        ":asc",
+    ]
     assert _messages({"SortOrderBy": {"enum": ["name:asc", *values]}}) == [
         f"SortOrderBy has invalid enum values (expected field:asc|desc): {values}"
     ]
