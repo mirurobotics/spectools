@@ -25,24 +25,26 @@ def test_finding_sort_key_orders_by_path_rule_message() -> None:
 
 
 def test_operation_label_names_method_route_and_id() -> None:
-    operation = Operation("/devices", "get", {"operationId": "listDevices"})
+    operation = Operation("/devices", "get", {"operationId": "listDevices"}, [])
     assert operation.label() == "Operation GET /devices (operationId=listDevices)"
 
 
 def test_operation_label_names_webhook_without_method() -> None:
-    operation = Operation("deploy", "post", {}, is_webhook=True)
+    operation = Operation("deploy", "post", {}, [], is_webhook=True)
     assert operation.label() == "Webhook deploy (operationId=<unnamed>)"
 
 
 def test_response_label_names_status_and_operation() -> None:
-    operation = Operation("/devices", "get", {"operationId": "listDevices"})
+    operation = Operation("/devices", "get", {"operationId": "listDevices"}, [])
     assert operation.response_label(200) == (
         "Response 200 on GET /devices (operationId=listDevices)"
     )
 
 
 def test_response_label_names_webhook() -> None:
-    operation = Operation("deploy", "post", {"operationId": "deploy"}, is_webhook=True)
+    operation = Operation(
+        "deploy", "post", {"operationId": "deploy"}, [], is_webhook=True
+    )
     assert operation.response_label("2XX") == (
         "Response 2XX on webhook deploy (operationId=deploy)"
     )
@@ -118,11 +120,10 @@ def test_operations_lists_paths_then_webhooks() -> None:
 
 
 def test_operation_parameters_lists_shared_then_own() -> None:
-    path_item: dict[object, object] = {"parameters": [{"name": "shared"}]}
     fields: dict[object, object] = {"parameters": [{"name": "own"}]}
-    operation = Operation("/a", "get", fields, path_item=path_item)
+    operation = Operation("/a", "get", fields, [{"name": "shared"}])
     assert operation.parameters() == [{"name": "shared"}, {"name": "own"}]
-    assert Operation("/a", "get", {"parameters": "bad"}).parameters() == []
+    assert Operation("/a", "get", {"parameters": "bad"}, []).parameters() == []
 
 
 def test_operations_is_empty_for_scalar_document() -> None:

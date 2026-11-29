@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, Self
 
@@ -49,8 +49,8 @@ class Operation:
     route: str
     method: str
     fields: dict[object, object]
+    shared_parameters: list[object]
     is_webhook: bool = False
-    path_item: dict[object, object] = field(default_factory=dict)
 
     def label(self) -> str:
         """Name the operation the way findings refer to it."""
@@ -70,12 +70,8 @@ class Operation:
 
     def parameters(self) -> list[object]:
         """Return the path item's shared parameters, then the operation's own."""
-        shared = self.path_item.get("parameters")
         own = self.fields.get("parameters")
-        return [
-            *(shared if isinstance(shared, list) else []),
-            *(own if isinstance(own, list) else []),
-        ]
+        return [*self.shared_parameters, *(own if isinstance(own, list) else [])]
 
 
 @dataclass(frozen=True)
@@ -203,17 +199,17 @@ def _schema_properties(name: str, schema: object) -> list[Documentable]:
 
 def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
     routes = sorted(as_mapping(items).items(), key=lambda pair: str(pair[0]))
-    return [
-        Operation(
-            str(route),
-            method,
-            fields,
-            is_webhook=is_webhook,
-            path_item=as_mapping(item),
+    operations: list[Operation] = []
+    for route, item in routes:
+        shared = as_mapping(item).get("parameters")
+        shared_parameters = shared if isinstance(shared, list) else []
+        operations.extend(
+            Operation(
+                str(route), method, fields, shared_parameters, is_webhook=is_webhook
+            )
+            for method, fields in _methods(item)
         )
-        for route, item in routes
-        for method, fields in _methods(item)
-    ]
+    return operations
 
 
 def component_ref(node: object) -> tuple[str, str] | None:
