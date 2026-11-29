@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling==1.33.0", "hatch-vcs==0.5.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spectools"
+dynamic = ["version"]
+description = "Shared OpenAPI spec tools for Miru repositories."
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml==6.0.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytools @ git+https://github.com/mirurobotics/pytools@v0.1.0",
+    "types-PyYAML==6.0.12.20261103",
+]
+
+[project.scripts]
+spectools = "spectools.__main__:main"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.pytest.ini_options]
+addopts = "--cov=spectools --cov-report=term-missing"
+
+[tool.coverage.report]
+fail_under = 80
