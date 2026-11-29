@@ -13,6 +13,7 @@ class Rule(StrEnum):
     INVALIDINPUT = "MIRU000_INVALID_INPUT"
     ORDERBYDEFAULT = "MIRU001_ORDER_BY_DEFAULT_REQUIRED"
     EXPANSIONPARITY = "MIRU002_EXPANSION_LIST_CONGRUENCE"
+    SEARCHPARITY = "MIRU005_SEARCH_ENUM_PARAMETER_PARITY"
     VARNAMEPARITY = "MIRU006_ENUM_VARNAME_PARITY"
     ORDERBYPAIRS = "MIRU007_ORDER_BY_PAIR_COMPLETENESS"
     ORDERBYFORMAT = "MIRU008_ORDER_BY_VALUE_FORMAT"
@@ -48,6 +49,7 @@ class Operation:
     route: str
     method: str
     fields: dict[object, object]
+    shared_parameters: list[object]
     is_webhook: bool = False
 
     def label(self) -> str:
@@ -65,6 +67,11 @@ class Operation:
         if self.is_webhook:
             return f"{self.route} (operationId={op_id})"
         return f"{self.method.upper()} {self.route} (operationId={op_id})"
+
+    def parameters(self) -> list[object]:
+        """Return the path item's shared parameters, then the operation's own."""
+        own = self.fields.get("parameters")
+        return [*self.shared_parameters, *(own if isinstance(own, list) else [])]
 
 
 @dataclass(frozen=True)
@@ -144,10 +151,10 @@ class CheckInput:
 
     def resolve(self, node: object) -> object:
         """Follow a local components $ref one hop; None if its target is missing."""
-        ref = as_mapping(node).get("$ref")
-        if not isinstance(ref, str) or not ref.startswith("#/components/"):
+        target = component_ref(node)
+        if target is None:
             return node
-        section, _, name = ref.removeprefix("#/components/").partition("/")
+        section, name = target
         return self.components(section).get(name)
 
     def expansions(self) -> list[Expansion]:
@@ -192,11 +199,26 @@ def _schema_properties(name: str, schema: object) -> list[Documentable]:
 
 def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
     routes = sorted(as_mapping(items).items(), key=lambda pair: str(pair[0]))
-    return [
-        Operation(str(route), method, fields, is_webhook=is_webhook)
-        for route, item in routes
-        for method, fields in _methods(item)
-    ]
+    operations: list[Operation] = []
+    for route, item in routes:
+        shared = as_mapping(item).get("parameters")
+        shared_parameters = shared if isinstance(shared, list) else []
+        operations.extend(
+            Operation(
+                str(route), method, fields, shared_parameters, is_webhook=is_webhook
+            )
+            for method, fields in _methods(item)
+        )
+    return operations
+
+
+def component_ref(node: object) -> tuple[str, str] | None:
+    """Split a node's local components $ref into section and name, if it has one."""
+    ref = as_mapping(node).get("$ref")
+    if not isinstance(ref, str) or not ref.startswith("#/components/"):
+        return None
+    section, _, name = ref.removeprefix("#/components/").partition("/")
+    return section, name
 
 
 def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
