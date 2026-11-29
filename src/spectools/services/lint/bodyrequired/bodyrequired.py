@@ -21,7 +21,9 @@ def check(spec: CheckInput) -> list[Finding]:
 
 
 def _is_optional(body: object) -> bool:
-    return isinstance(body, dict) and body.get("required") is not True
+    if not isinstance(body, dict) or "$ref" in body:
+        return False
+    return body.get("required") is not True
 
 
 def _resolve(body: object, bodies: dict[object, object]) -> object:

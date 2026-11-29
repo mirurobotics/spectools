@@ -24,10 +24,15 @@ def test_check_reports_optional_operation_body(body: object) -> None:
         ("#/components/requestBodies/Required", 0),
         ("#/components/requestBodies/Optional", 1),
         ("#/missing", 0),
+        ("#/components/requestBodies/Alias", 0),
     ],
 )
 def test_check_resolves_referenced_bodies(ref: str, expected: int) -> None:
-    bodies = {"Required": {"required": True}, "Optional": {}}
+    bodies = {
+        "Required": {"required": True},
+        "Optional": {"content": {}},
+        "Alias": {"$ref": "#/components/requestBodies/Required"},
+    }
     document = {
         "paths": {"/devices": {"post": {"requestBody": {"$ref": ref}}}},
         "components": {"requestBodies": bodies},
