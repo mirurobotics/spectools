@@ -7,12 +7,6 @@ def test_run_checks_runs_every_rule() -> None:
     assert {finding.rule for finding in findings} == set(Rule) - {Rule.INVALIDINPUT}
 
 
-def test_describe_rules_lists_every_rule() -> None:
-    lines = describe_rules().split("\n")
-    assert lines[0] == "Rules:"
-    assert [line.split(":")[0] for line in lines[1:]] == [f"- {rule}" for rule in Rule]
-
-
 def _breaks_every_rule() -> dict[str, object]:
     return {
         "paths": {
@@ -25,3 +19,9 @@ def _breaks_every_rule() -> dict[str, object]:
             }
         },
     }
+
+
+def test_describe_rules_lists_every_rule() -> None:
+    lines = describe_rules().split("\n")
+    assert lines[0] == "Rules:"
+    assert [line.split(":")[0] for line in lines[1:]] == [f"- {rule}" for rule in Rule]
