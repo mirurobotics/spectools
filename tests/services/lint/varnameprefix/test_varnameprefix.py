@@ -37,10 +37,10 @@ def test_check_groups_multi_word_varnames_by_head() -> None:
 
 
 def test_check_breaks_prefix_ties_by_list_order() -> None:
-    varnames = ["KIND_A", "KIND_B", "MODE_A", "MODE_B"]
+    varnames = ["MODE_A", "MODE_B", "KIND_A", "KIND_B"]
     assert _messages({"Kind": {"x-enum-varnames": varnames}}) == [
-        "Kind x-enum-varnames should all start with 'KIND_' "
-        "but found outliers: ['MODE_A', 'MODE_B']"
+        "Kind x-enum-varnames should all start with 'MODE_' "
+        "but found outliers: ['KIND_A', 'KIND_B']"
     ]
 
 
