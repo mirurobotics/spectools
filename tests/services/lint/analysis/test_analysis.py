@@ -98,14 +98,15 @@ def test_documentable_lists_operations_and_responses() -> None:
         "410": {"$ref": "./responses.yaml#/Gone"},
         "500": {"$ref": "#/components/responses/Missing"},
     }
+    operation = {"operationId": "list", "description": "Lists.", "responses": responses}
     webhook = {"operationId": "built", "responses": {"200": {"description": "Ack."}}}
     document = {
-        "paths": {"/devices": {"get": {"operationId": "list", "responses": responses}}},
+        "paths": {"/devices": {"get": operation}},
         "webhooks": {"built": {"post": webhook}},
         "components": {"responses": {"NotFound": {"description": "Not found."}}},
     }
     assert CheckInput("spec.yaml", document).documentable() == [
-        Documentable("Operation GET /devices (operationId=list)", None),
+        Documentable("Operation GET /devices (operationId=list)", "Lists."),
         Documentable("Webhook built (operationId=built)", None),
         Documentable("Response 200 on GET /devices (operationId=list)", "OK."),
         Documentable("Response 404 on GET /devices (operationId=list)", "Not found."),
