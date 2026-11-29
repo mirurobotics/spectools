@@ -37,8 +37,7 @@ def check(spec: CheckInput) -> list[Finding]:
     """Report descriptions anywhere in the spec longer than 120 characters."""
     found = _long_descriptions(spec.document)
     operations: set[_Pointer] = {
-        ("paths", item.route, item.method)
-        for item in spec.path_operations()
+        ("paths", item.route, item.method) for item in spec.path_operations()
     }
     return [
         Finding(
