@@ -46,14 +46,14 @@ def test_response_label_names_webhook() -> None:
     )
 
 
-def test_order_by_schemas_selects_by_name_suffix() -> None:
+def test_schemas_with_suffix_selects_by_name() -> None:
     schemas: dict[str, object] = {
         "DeviceOrderBy": {"enum": []},
         "Device": {},
         "OrderByName": {},
     }
     spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
-    assert spec.order_by_schemas() == {"DeviceOrderBy": {"enum": []}}
+    assert spec.schemas_with_suffix("OrderBy") == {"DeviceOrderBy": {"enum": []}}
 
 
 def test_components_returns_section_or_empty_map() -> None:

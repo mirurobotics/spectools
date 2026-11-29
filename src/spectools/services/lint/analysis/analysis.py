@@ -4,6 +4,7 @@ from typing import Final, Self
 
 _METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 ORDER_BY_DIRECTIONS: Final = frozenset(("asc", "desc"))
+TOTAL_COUNT: Final = "total_count"
 
 
 class Rule(StrEnum):
@@ -11,9 +12,11 @@ class Rule(StrEnum):
 
     INVALIDINPUT = "MIRU000_INVALID_INPUT"
     ORDERBYDEFAULT = "MIRU001_ORDER_BY_DEFAULT_REQUIRED"
+    EXPANSIONPARITY = "MIRU002_EXPANSION_LIST_CONGRUENCE"
     VARNAMEPARITY = "MIRU006_ENUM_VARNAME_PARITY"
     ORDERBYPAIRS = "MIRU007_ORDER_BY_PAIR_COMPLETENESS"
     ORDERBYFORMAT = "MIRU008_ORDER_BY_VALUE_FORMAT"
+    EXPANSIONPROPS = "MIRU009_EXPANSION_SCHEMA_PROPERTY_MATCH"
     VARNAMEPREFIX = "MIRU010_ENUM_VARNAME_PREFIX"
     SUMMARYLEN = "MIRU012_OPERATION_SUMMARY_LENGTH"
     DESCREQUIRED = "MIRU013_DESCRIPTION_REQUIRED"
@@ -127,13 +130,11 @@ class CheckInput:
         section, _, name = ref.removeprefix("#/components/").partition("/")
         return self.components(section).get(name)
 
-    def order_by_schemas(self) -> dict[str, object]:
-        """Return the component schemas whose name ends in OrderBy."""
+    def schemas_with_suffix(self, suffix: str) -> dict[str, object]:
+        """Return the component schemas whose name ends in suffix."""
         schemas = self.components("schemas").items()
         return {
-            str(name): schema
-            for name, schema in schemas
-            if str(name).endswith("OrderBy")
+            str(name): schema for name, schema in schemas if str(name).endswith(suffix)
         }
 
     def components(self, section: str) -> dict[object, object]:

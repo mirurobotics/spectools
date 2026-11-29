@@ -11,7 +11,7 @@ def check(spec: CheckInput) -> list[Finding]:
     """Report OrderBy fields that lack an :asc or a :desc value."""
     return [
         Finding(Rule.ORDERBYPAIRS, spec.path, message)
-        for name, schema in spec.order_by_schemas().items()
+        for name, schema in spec.schemas_with_suffix("OrderBy").items()
         for message in _incomplete(name, schema)
     ]
 
