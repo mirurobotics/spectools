@@ -2,7 +2,7 @@ from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 
 
 def check(spec: CheckInput) -> list[Finding]:
-    """Report request bodies that don't set required: true."""
+    """Report path operation request bodies that don't set required: true."""
     return [
         Finding(
             Rule.BODYREQUIRED,
@@ -10,7 +10,8 @@ def check(spec: CheckInput) -> list[Finding]:
             f"{operation.label()} has a requestBody without required: true.",
         )
         for operation in spec.operations()
-        if _is_optional(spec.resolve(operation.fields.get("requestBody")))
+        if not operation.is_webhook
+        and _is_optional(spec.resolve(operation.fields.get("requestBody")))
     ]
 
 

@@ -40,12 +40,9 @@ def test_check_resolves_referenced_bodies(ref: str, expected: int) -> None:
     assert len(_messages(document)) == expected
 
 
-def test_check_reports_optional_webhook_body() -> None:
+def test_check_skips_webhook_bodies() -> None:
     webhook = {"operationId": "deployed", "requestBody": {}}
-    assert _messages({"webhooks": {"deployed": {"post": webhook}}}) == [
-        "Webhook deployed (operationId=deployed) "
-        "has a requestBody without required: true."
-    ]
+    assert _messages({"webhooks": {"deployed": {"post": webhook}}}) == []
 
 
 def _messages(document: object) -> list[str]:

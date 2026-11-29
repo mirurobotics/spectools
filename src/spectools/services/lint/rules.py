@@ -41,5 +41,5 @@ def _descriptions() -> dict[Rule, str]:
             "prefix once two or more share it."
         ),
         Rule.SUMMARYLEN: "Operation and webhook summaries must be 2 words or fewer.",
-        Rule.BODYREQUIRED: "Every requestBody must set required: true.",
+        Rule.BODYREQUIRED: "Every path operation requestBody must set required: true.",
     }
