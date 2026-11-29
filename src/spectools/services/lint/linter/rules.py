@@ -13,16 +13,16 @@ def run_checks(document: object, path: str) -> list[Finding]:
     ]
 
 
-def describe_rules() -> str:
-    """Return the rule catalog, one rule per line."""
-    lines = [f"- {rule}: {text}" for rule, text in _descriptions().items()]
-    return "\n".join(["Rules:", *lines])
-
-
 def _checks() -> dict[Rule, Check]:
     return {
         Rule.ENUM_VARNAME_PARITY: varnameparity.check,
     }
+
+
+def describe_rules() -> str:
+    """Return the rule catalog, one rule per line."""
+    lines = [f"- {rule}: {text}" for rule, text in _descriptions().items()]
+    return "\n".join(["Rules:", *lines])
 
 
 def _descriptions() -> dict[Rule, str]:
