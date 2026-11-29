@@ -2,13 +2,14 @@ import re
 from typing import Final
 
 from spectools.services.lint.analysis.analysis import (
+    ORDER_BY_DIRECTIONS,
     CheckInput,
     Finding,
     Rule,
     enum_strings,
 )
 
-_VALUE_PATTERN: Final = r"[a-z_]+:(asc|desc)"
+_VALUE_PATTERN: Final = rf"[a-z_]+:({'|'.join(sorted(ORDER_BY_DIRECTIONS))})"
 
 
 def check(spec: CheckInput) -> list[Finding]:

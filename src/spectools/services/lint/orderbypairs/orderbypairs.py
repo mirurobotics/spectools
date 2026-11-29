@@ -1,13 +1,10 @@
-from typing import Final
-
 from spectools.services.lint.analysis.analysis import (
+    ORDER_BY_DIRECTIONS,
     CheckInput,
     Finding,
     Rule,
     enum_strings,
 )
-
-_DIRECTIONS: Final = frozenset(("asc", "desc"))
 
 
 def check(spec: CheckInput) -> list[Finding]:
@@ -26,7 +23,7 @@ def _incomplete(name: str, schema: object) -> list[str]:
             field, _, direction = value.rpartition(":")
             directions.setdefault(field, set()).add(direction)
     return [
-        f"{name} field {field!r} is missing direction(s): {sorted(_DIRECTIONS - found)}"
+        f"{name} field {field!r} is missing direction(s): {missing}"
         for field, found in sorted(directions.items())
-        if not found >= _DIRECTIONS
+        if (missing := sorted(ORDER_BY_DIRECTIONS - found))
     ]

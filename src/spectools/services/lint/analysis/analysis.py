@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import Final, Self
 
 _METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+ORDER_BY_DIRECTIONS: Final = frozenset(("asc", "desc"))
 
 
 class Rule(StrEnum):
