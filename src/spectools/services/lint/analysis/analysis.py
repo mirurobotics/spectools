@@ -69,9 +69,13 @@ class Documentable:
 
     @classmethod
     def of(cls, label: str, description: object) -> Self:
-        """Keep the description's stripped text, or "" when it isn't a string."""
-        text = description.strip() if isinstance(description, str) else ""
-        return cls(label, text)
+        """Build one from a raw description value."""
+        return cls(label, description_text(description))
+
+
+def description_text(description: object) -> str:
+    """Return a description's stripped text, or "" when it isn't a string."""
+    return description.strip() if isinstance(description, str) else ""
 
 
 @dataclass(frozen=True)

@@ -7,6 +7,7 @@ from spectools.services.lint.analysis.analysis import (
     Operation,
     Rule,
     as_mapping,
+    description_text,
 )
 
 
@@ -136,6 +137,16 @@ def test_documentable_lists_properties_and_parameters() -> None:
         Documentable("Property Device.kind", ""),
         Documentable("Component parameter Limit", "Max."),
     ]
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [(" Text. ", "Text."), ("", ""), (None, ""), (3, "")],
+)
+def test_description_text_strips_strings_only(
+    description: object, expected: str
+) -> None:
+    assert description_text(description) == expected
 
 
 def test_as_mapping_returns_mappings_only() -> None:

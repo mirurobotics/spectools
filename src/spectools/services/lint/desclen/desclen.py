@@ -5,6 +5,7 @@ from spectools.services.lint.analysis.analysis import (
     Finding,
     Rule,
     as_mapping,
+    description_text,
 )
 
 type _Pointer = tuple[str, ...]
@@ -66,10 +67,7 @@ def _long_descriptions(document: object) -> list[tuple[_Pointer, int]]:
 
 
 def _check_description(node: object, pointer: _Pointer) -> list[tuple[_Pointer, int]]:
-    description = as_mapping(node).get("description")
-    if not isinstance(description, str):
-        return []
-    length = len(description.strip())
+    length = len(description_text(as_mapping(node).get("description")))
     return [(pointer, length)] if length > _MAX_CHARS else []
 
 
