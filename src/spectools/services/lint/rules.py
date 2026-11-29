@@ -52,7 +52,8 @@ def _descriptions() -> dict[Rule, str]:
             "parameters must have non-empty descriptions."
         ),
         Rule.DESCFORMAT: (
-            "Descriptions must start with a capital letter and end with a period."
+            "Operation, webhook, response, schema property, and component parameter "
+            "descriptions must start with a capital letter and end with a period."
         ),
         Rule.BODYREQUIRED: "Every path operation requestBody must set required: true.",
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",

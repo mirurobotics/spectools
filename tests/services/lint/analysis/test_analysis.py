@@ -2,7 +2,7 @@ import pytest
 
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
-    Described,
+    Documentable,
     Finding,
     Operation,
     Rule,
@@ -90,22 +90,31 @@ def test_operations_is_empty_for_scalar_document() -> None:
     assert CheckInput("spec.yaml", None).operations() == []
 
 
-def test_described_lists_every_documentable_element() -> None:
+def test_documentable_lists_operations_and_responses() -> None:
+    responses = {
+        "200": {"description": "OK."},
+        "204": "bad",
+        "404": {"$ref": "#/components/responses/NotFound"},
+        "410": {"$ref": "./responses.yaml#/Gone"},
+        "500": {"$ref": "#/components/responses/Missing"},
+    }
+    webhook = {"operationId": "built", "responses": {"200": {"description": "Ack."}}}
     document = {
-        "paths": {
-            "/devices": {
-                "get": {
-                    "operationId": "listDevices",
-                    "description": "Lists devices.",
-                    "responses": {
-                        "200": {"description": "OK."},
-                        "204": "bad",
-                        "404": {"$ref": "#/components/responses/NotFound"},
-                        "410": {"$ref": "./responses.yaml#/Gone"},
-                    },
-                }
-            }
-        },
+        "paths": {"/devices": {"get": {"operationId": "list", "responses": responses}}},
+        "webhooks": {"built": {"post": webhook}},
+        "components": {"responses": {"NotFound": {"description": "Not found."}}},
+    }
+    assert CheckInput("spec.yaml", document).documentable() == [
+        Documentable("Operation GET /devices (operationId=list)", None),
+        Documentable("Webhook built (operationId=built)", None),
+        Documentable("Response 200 on GET /devices (operationId=list)", "OK."),
+        Documentable("Response 404 on GET /devices (operationId=list)", "Not found."),
+        Documentable("Response 200 on webhook built (operationId=built)", "Ack."),
+    ]
+
+
+def test_documentable_lists_properties_and_parameters() -> None:
+    document = {
         "components": {
             "schemas": {
                 "Device": {
@@ -119,18 +128,12 @@ def test_described_lists_every_documentable_element() -> None:
                 "Bad": "bad",
                 "Alias": {"$ref": "#/components/parameters/Limit"},
             },
-            "responses": {"NotFound": {"description": "Not found."}},
         },
     }
-    assert CheckInput("spec.yaml", document).described() == [
-        Described("Operation GET /devices (operationId=listDevices)", "Lists devices."),
-        Described("Response 200 on GET /devices (operationId=listDevices)", "OK."),
-        Described(
-            "Response 404 on GET /devices (operationId=listDevices)", "Not found."
-        ),
-        Described("Property Device.name", "Name."),
-        Described("Property Device.kind", None),
-        Described("Component parameter Limit", "Max."),
+    assert CheckInput("spec.yaml", document).documentable() == [
+        Documentable("Property Device.name", "Name."),
+        Documentable("Property Device.kind", None),
+        Documentable("Component parameter Limit", "Max."),
     ]
 
 

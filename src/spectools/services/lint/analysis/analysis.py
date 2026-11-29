@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+_METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 
 class Rule(StrEnum):
@@ -61,7 +61,7 @@ class Operation:
 
 
 @dataclass(frozen=True)
-class Described:
+class Documentable:
     """A spec element that must carry a description."""
 
     label: str
@@ -75,13 +75,13 @@ class CheckInput:
     path: str
     document: object
 
-    def described(self) -> list[Described]:
+    def documentable(self) -> list[Documentable]:
         """Return operations, responses, schema properties and parameters."""
         operations = self.operations()
         parameters = self.components("parameters").items()
         return [
             *(
-                Described(item.label(), item.fields.get("description"))
+                Documentable(item.label(), item.fields.get("description"))
                 for item in operations
             ),
             *(found for item in operations for found in _responses(self, item)),
@@ -91,7 +91,9 @@ class CheckInput:
                 for found in _schema_properties(str(name), schema)
             ),
             *(
-                Described(f"Component parameter {name}", parameter.get("description"))
+                Documentable(
+                    f"Component parameter {name}", parameter.get("description")
+                )
                 for name, parameter in parameters
                 if isinstance(parameter, dict) and "$ref" not in parameter
             ),
@@ -117,22 +119,22 @@ class CheckInput:
         return as_mapping(components.get(section))
 
 
-def _responses(spec: CheckInput, operation: Operation) -> list[Described]:
+def _responses(spec: CheckInput, operation: Operation) -> list[Documentable]:
     responses = as_mapping(operation.fields.get("responses")).items()
     resolved = [(status, spec.resolve(response)) for status, response in responses]
     return [
-        Described(operation.response_label(status), response.get("description"))
+        Documentable(operation.response_label(status), response.get("description"))
         for status, response in resolved
         if isinstance(response, dict) and "$ref" not in response
     ]
 
 
-def _schema_properties(name: str, schema: object) -> list[Described]:
+def _schema_properties(name: str, schema: object) -> list[Documentable]:
     fields = as_mapping(schema)
     all_of = fields.get("allOf")
     entries = [fields, *(all_of if isinstance(all_of, list) else [])]
     return [
-        Described(f"Property {name}.{prop}", prop_schema.get("description"))
+        Documentable(f"Property {name}.{prop}", prop_schema.get("description"))
         for entry in entries
         for prop, prop_schema in as_mapping(as_mapping(entry).get("properties")).items()
         if isinstance(prop_schema, dict) and "$ref" not in prop_schema
@@ -152,7 +154,7 @@ def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
     fields = as_mapping(item)
     return [
         (method, as_mapping(fields[method]))
-        for method in METHODS
+        for method in _METHODS
         if isinstance(fields.get(method), dict)
     ]
 

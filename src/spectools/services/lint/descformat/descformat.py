@@ -10,7 +10,7 @@ def check(spec: CheckInput) -> list[Finding]:
             f"{item.label} description must start with a capital letter "
             "and end with a period.",
         )
-        for item in spec.described()
+        for item in spec.documentable()
         if _is_misformatted(item.description)
     ]
 

@@ -45,6 +45,12 @@ def test_check_stops_on_cyclic_documents() -> None:
     assert _messages(document) == ["#/ description is 121 characters (max 120)."]
 
 
+def test_check_walks_shared_nodes_once() -> None:
+    shared = {"description": _LONG}
+    document = {"first": shared, "second": [shared]}
+    assert _messages(document) == ["#/first description is 121 characters (max 120)."]
+
+
 def _messages(document: object) -> list[str]:
     findings = desclen.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]
