@@ -101,6 +101,7 @@ def test_described_lists_every_documentable_element() -> None:
                         "200": {"description": "OK."},
                         "204": "bad",
                         "404": {"$ref": "#/components/responses/NotFound"},
+                        "410": {"$ref": "./responses.yaml#/Gone"},
                     },
                 }
             }
@@ -113,7 +114,11 @@ def test_described_lists_every_documentable_element() -> None:
                 },
                 "Ref": {"properties": {"owner": {"$ref": "#/components/schemas/X"}}},
             },
-            "parameters": {"Limit": {"description": "Max."}, "Bad": "bad"},
+            "parameters": {
+                "Limit": {"description": "Max."},
+                "Bad": "bad",
+                "Alias": {"$ref": "#/components/parameters/Limit"},
+            },
             "responses": {"NotFound": {"description": "Not found."}},
         },
     }

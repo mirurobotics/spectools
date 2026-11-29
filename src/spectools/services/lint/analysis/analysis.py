@@ -93,7 +93,7 @@ class CheckInput:
             *(
                 Described(f"Component parameter {name}", parameter.get("description"))
                 for name, parameter in parameters
-                if isinstance(parameter, dict)
+                if isinstance(parameter, dict) and "$ref" not in parameter
             ),
         ]
 
@@ -123,7 +123,7 @@ def _responses(spec: CheckInput, operation: Operation) -> list[Described]:
     return [
         Described(operation.response_label(status), response.get("description"))
         for status, response in resolved
-        if isinstance(response, dict)
+        if isinstance(response, dict) and "$ref" not in response
     ]
 
 
