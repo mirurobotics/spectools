@@ -1,5 +1,4 @@
 import re
-from typing import Final
 
 from spectools.services.lint.analysis.analysis import (
     ORDER_BY_DIRECTIONS,
@@ -8,9 +7,6 @@ from spectools.services.lint.analysis.analysis import (
     Rule,
     enum_strings,
 )
-
-_VALUE_PATTERN: Final = rf"[a-z_]+:({'|'.join(sorted(ORDER_BY_DIRECTIONS))})"
-
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report OrderBy enum values not shaped like field:asc or field:desc."""
@@ -29,5 +25,6 @@ def check(spec: CheckInput) -> list[Finding]:
 
 
 def _invalid(schema: object) -> list[str]:
+    pattern = rf"[a-z_]+:({'|'.join(sorted(ORDER_BY_DIRECTIONS))})"
     values = enum_strings(schema)
-    return [value for value in values if not re.fullmatch(_VALUE_PATTERN, value)]
+    return [value for value in values if not re.fullmatch(pattern, value)]
