@@ -47,7 +47,11 @@ def test_response_label_names_webhook() -> None:
 
 
 def test_order_by_schemas_selects_by_name_suffix() -> None:
-    schemas = {"DeviceOrderBy": {"enum": []}, "Device": {}, "OrderByName": {}}
+    schemas: dict[str, object] = {
+        "DeviceOrderBy": {"enum": []},
+        "Device": {},
+        "OrderByName": {},
+    }
     spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
     assert spec.order_by_schemas() == {"DeviceOrderBy": {"enum": []}}
 

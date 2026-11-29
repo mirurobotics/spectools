@@ -26,8 +26,7 @@ def _incomplete(name: str, schema: object) -> list[str]:
             field, _, direction = value.rpartition(":")
             directions.setdefault(field, set()).add(direction)
     return [
-        f"{name} field {field!r} is missing "
-        f"direction(s): {sorted(_DIRECTIONS - found)}"
+        f"{name} field {field!r} is missing direction(s): {sorted(_DIRECTIONS - found)}"
         for field, found in sorted(directions.items())
-        if not _DIRECTIONS <= found
+        if not found >= _DIRECTIONS
     ]
