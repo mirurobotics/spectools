@@ -84,7 +84,7 @@ class CheckInput:
                 Described(item.label(), item.fields.get("description"))
                 for item in operations
             ),
-            *(found for item in operations for found in _responses(item)),
+            *(found for item in operations for found in _responses(self, item)),
             *(
                 found
                 for name, schema in self.components("schemas").items()
@@ -117,11 +117,12 @@ class CheckInput:
         return as_mapping(components.get(section))
 
 
-def _responses(operation: Operation) -> list[Described]:
-    responses = as_mapping(operation.fields.get("responses"))
+def _responses(spec: CheckInput, operation: Operation) -> list[Described]:
+    responses = as_mapping(operation.fields.get("responses")).items()
+    resolved = [(status, spec.resolve(response)) for status, response in responses]
     return [
         Described(operation.response_label(status), response.get("description"))
-        for status, response in responses.items()
+        for status, response in resolved
         if isinstance(response, dict)
     ]
 

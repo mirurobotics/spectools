@@ -97,7 +97,11 @@ def test_described_lists_every_documentable_element() -> None:
                 "get": {
                     "operationId": "listDevices",
                     "description": "Lists devices.",
-                    "responses": {"200": {"description": "OK."}, "204": "bad"},
+                    "responses": {
+                        "200": {"description": "OK."},
+                        "204": "bad",
+                        "404": {"$ref": "#/components/responses/NotFound"},
+                    },
                 }
             }
         },
@@ -110,11 +114,15 @@ def test_described_lists_every_documentable_element() -> None:
                 "Ref": {"properties": {"owner": {"$ref": "#/components/schemas/X"}}},
             },
             "parameters": {"Limit": {"description": "Max."}, "Bad": "bad"},
+            "responses": {"NotFound": {"description": "Not found."}},
         },
     }
     assert CheckInput("spec.yaml", document).described() == [
         Described("Operation GET /devices (operationId=listDevices)", "Lists devices."),
         Described("Response 200 on GET /devices (operationId=listDevices)", "OK."),
+        Described(
+            "Response 404 on GET /devices (operationId=listDevices)", "Not found."
+        ),
         Described("Property Device.name", "Name."),
         Described("Property Device.kind", None),
         Described("Component parameter Limit", "Max."),
