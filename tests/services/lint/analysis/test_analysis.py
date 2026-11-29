@@ -2,10 +2,12 @@ import pytest
 
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
+    Documentable,
     Finding,
     Operation,
     Rule,
     as_mapping,
+    description_text,
 )
 
 
@@ -27,6 +29,20 @@ def test_operation_label_names_method_route_and_id() -> None:
 def test_operation_label_names_webhook_without_method() -> None:
     operation = Operation("deploy", "post", {}, is_webhook=True)
     assert operation.label() == "Webhook deploy (operationId=<unnamed>)"
+
+
+def test_response_label_names_status_and_operation() -> None:
+    operation = Operation("/devices", "get", {"operationId": "listDevices"})
+    assert operation.response_label(200) == (
+        "Response 200 on GET /devices (operationId=listDevices)"
+    )
+
+
+def test_response_label_names_webhook() -> None:
+    operation = Operation("deploy", "post", {"operationId": "deploy"}, is_webhook=True)
+    assert operation.response_label("2XX") == (
+        "Response 2XX on webhook deploy (operationId=deploy)"
+    )
 
 
 def test_components_returns_section_or_empty_map() -> None:
@@ -73,6 +89,64 @@ def test_operations_lists_paths_then_webhooks() -> None:
 
 def test_operations_is_empty_for_scalar_document() -> None:
     assert CheckInput("spec.yaml", None).operations() == []
+
+
+def test_documentable_lists_operations_and_responses() -> None:
+    responses = {
+        "200": {"description": "OK."},
+        "204": "bad",
+        "404": {"$ref": "#/components/responses/NotFound"},
+        "410": {"$ref": "./responses.yaml#/Gone"},
+        "500": {"$ref": "#/components/responses/Missing"},
+    }
+    operation = {"operationId": "list", "description": "Lists.", "responses": responses}
+    webhook = {"operationId": "built", "responses": {"200": {"description": "Ack."}}}
+    document = {
+        "paths": {"/devices": {"get": operation}},
+        "webhooks": {"built": {"post": webhook}},
+        "components": {"responses": {"NotFound": {"description": "Not found."}}},
+    }
+    assert CheckInput("spec.yaml", document).documentable() == [
+        Documentable("Operation GET /devices (operationId=list)", "Lists."),
+        Documentable("Webhook built (operationId=built)", ""),
+        Documentable("Response 200 on GET /devices (operationId=list)", "OK."),
+        Documentable("Response 404 on GET /devices (operationId=list)", "Not found."),
+        Documentable("Response 200 on webhook built (operationId=built)", "Ack."),
+    ]
+
+
+def test_documentable_lists_properties_and_parameters() -> None:
+    document = {
+        "components": {
+            "schemas": {
+                "Device": {
+                    "properties": {"name": {"description": "Name."}, "id": "bad"},
+                    "allOf": [{"properties": {"kind": {}}}, "bad"],
+                },
+                "Ref": {"properties": {"owner": {"$ref": "#/components/schemas/X"}}},
+            },
+            "parameters": {
+                "Limit": {"description": "Max."},
+                "Bad": "bad",
+                "Alias": {"$ref": "#/components/parameters/Limit"},
+            },
+        },
+    }
+    assert CheckInput("spec.yaml", document).documentable() == [
+        Documentable("Property Device.name", "Name."),
+        Documentable("Property Device.kind", ""),
+        Documentable("Component parameter Limit", "Max."),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [(" Text. ", "Text."), ("", ""), (None, ""), (3, "")],
+)
+def test_description_text_strips_strings_only(
+    description: object, expected: str
+) -> None:
+    assert description_text(description) == expected
 
 
 def test_as_mapping_returns_mappings_only() -> None:

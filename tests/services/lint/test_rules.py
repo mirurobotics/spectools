@@ -16,7 +16,9 @@ def _breaks_every_rule() -> dict[str, object]:
             "schemas": {
                 "Kind": {"enum": ["a"], "x-enum-varnames": "KIND_A"},
                 "Mode": {"x-enum-varnames": ["MODE_A", "MODE_B", "OTHER"]},
-            }
+                "Device": {"description": "x" * 121},
+            },
+            "parameters": {"Limit": {"description": "lowercase."}},
         },
     }
 
