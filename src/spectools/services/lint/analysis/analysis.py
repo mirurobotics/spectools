@@ -200,15 +200,6 @@ def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
     ]
 
 
-def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
-    fields = as_mapping(item)
-    return [
-        (method, as_mapping(fields[method]))
-        for method in _METHODS
-        if isinstance(fields.get(method), dict)
-    ]
-
-
 def component_ref(node: object) -> tuple[str, str] | None:
     """Split a node's local components $ref into section and name, if it has one."""
     ref = as_mapping(node).get("$ref")
@@ -216,6 +207,15 @@ def component_ref(node: object) -> tuple[str, str] | None:
         return None
     section, _, name = ref.removeprefix("#/components/").partition("/")
     return section, name
+
+
+def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
+    fields = as_mapping(item)
+    return [
+        (method, as_mapping(fields[method]))
+        for method in _METHODS
+        if isinstance(fields.get(method), dict)
+    ]
 
 
 def enum_strings(schema: object) -> list[str]:

@@ -94,11 +94,6 @@ def _search_suffixes(spec: CheckInput) -> dict[str, set[str]]:
     return suffixes
 
 
-def _split_search(name: str) -> tuple[str, str] | None:
-    prefix, found, suffix = name.partition("_search_")
-    return (prefix, suffix) if found and prefix and suffix else None
-
-
 def _contexts(
     spec: CheckInput, operations: list[_OperationRefs]
 ) -> dict[str, set[str]]:
@@ -119,22 +114,6 @@ def _family_pairs(spec: CheckInput) -> list[tuple[str, set[str]]]:
     return pairs
 
 
-def _strip_suffix(name: str, suffixes: tuple[str, ...]) -> str:
-    stripped = (name.removesuffix(end) for end in suffixes if name.endswith(end))
-    return next(stripped, "")
-
-
-def _search_schema(spec: CheckInput, parameter: object) -> str:
-    schema = as_mapping(as_mapping(parameter).get("schema"))
-    node = schema if isinstance(schema.get("$ref"), str) else schema.get("items")
-    target = component_ref(node)
-    if target is None or target[0] != "schemas":
-        return ""
-    base = _strip_suffix(target[1], _CONTEXT_SCHEMA_SUFFIXES)
-    search = f"{base}Search"
-    return search if base and search in spec.components("schemas") else ""
-
-
 def _operation_pairs(
     spec: CheckInput, operations: list[_OperationRefs]
 ) -> list[tuple[str, set[str]]]:
@@ -151,6 +130,27 @@ def _operation_pairs(
         if prefixes and schemas and (len(prefixes) == 1 or len(schemas) == 1):
             pairs.extend((prefix, schemas) for prefix in prefixes)
     return pairs
+
+
+def _split_search(name: str) -> tuple[str, str] | None:
+    prefix, found, suffix = name.partition("_search_")
+    return (prefix, suffix) if found and prefix and suffix else None
+
+
+def _search_schema(spec: CheckInput, parameter: object) -> str:
+    schema = as_mapping(as_mapping(parameter).get("schema"))
+    node = schema if isinstance(schema.get("$ref"), str) else schema.get("items")
+    target = component_ref(node)
+    if target is None or target[0] != "schemas":
+        return ""
+    base = _strip_suffix(target[1], _CONTEXT_SCHEMA_SUFFIXES)
+    search = f"{base}Search"
+    return search if base and search in spec.components("schemas") else ""
+
+
+def _strip_suffix(name: str, suffixes: tuple[str, ...]) -> str:
+    stripped = (name.removesuffix(end) for end in suffixes if name.endswith(end))
+    return next(stripped, "")
 
 
 def _usages(operations: list[_OperationRefs]) -> dict[str, set[str]]:

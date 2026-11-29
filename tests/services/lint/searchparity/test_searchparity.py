@@ -1,16 +1,13 @@
 from spectools.services.lint.analysis.analysis import CheckInput
 from spectools.services.lint.searchparity import searchparity
 
-_ORDER_BYS = {"schema": {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}}
-
-
 def test_check_accepts_matching_parameters() -> None:
     schemas: dict[str, object] = {
         "ItemOrderBy": {},
         "ItemSearch": {"enum": ["id", "name"]},
     }
     parameters = {
-        "item_order_bys": _ORDER_BYS,
+        "item_order_bys": _order_bys(),
         "item_search_id": {},
         "item_search_name": {},
     }
@@ -22,7 +19,7 @@ def test_check_reports_values_without_parameters() -> None:
         "ItemOrderBy": {},
         "ItemSearch": {"enum": ["id", "name"]},
     }
-    parameters = {"item_order_bys": _ORDER_BYS, "item_search_id": {}}
+    parameters = {"item_order_bys": _order_bys(), "item_search_id": {}}
     assert _messages(schemas, parameters) == [
         "Search enum values are missing matching *_search_ parameters: "
         "[\"name (schemas: ['ItemSearch'])\"]; parameter prefix: item"
@@ -31,7 +28,7 @@ def test_check_reports_values_without_parameters() -> None:
 
 def test_check_reports_parameters_without_values() -> None:
     schemas: dict[str, object] = {"ItemOrderBy": {}, "ItemSearch": {"enum": ["id"]}}
-    parameters = {"sort": _ORDER_BYS, "item_search_id": {}, "item_search_tag": {}}
+    parameters = {"sort": _order_bys(), "item_search_id": {}, "item_search_tag": {}}
     refs = [{"$ref": f"#/components/parameters/{name}"} for name in parameters]
     operation = {"operationId": "listItems", "parameters": refs}
     paths = {"/items/{item_id}": {"get": operation}}
@@ -78,3 +75,7 @@ def _messages(schemas: object, parameters: object, paths: object = None) -> list
     document = {"components": components, "paths": paths}
     findings = searchparity.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]
+
+
+def _order_bys() -> dict[str, object]:
+    return {"schema": {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}}
