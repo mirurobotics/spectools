@@ -1,14 +1,8 @@
-from spectools.services.lint.analysis.analysis import (
-    CheckInput,
-    Finding,
-    Rule,
-    as_mapping,
-)
+from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report request bodies that don't set required: true."""
-    bodies = spec.components("requestBodies")
     return [
         Finding(
             Rule.BODYREQUIRED,
@@ -16,7 +10,7 @@ def check(spec: CheckInput) -> list[Finding]:
             f"{operation.label()} has a requestBody without required: true.",
         )
         for operation in spec.operations()
-        if _is_optional(_resolve(operation.fields.get("requestBody"), bodies))
+        if _is_optional(spec.resolve(operation.fields.get("requestBody")))
     ]
 
 
@@ -25,9 +19,3 @@ def _is_optional(body: object) -> bool:
         return False
     return body.get("required") is not True
 
-
-def _resolve(body: object, bodies: dict[object, object]) -> object:
-    ref = as_mapping(body).get("$ref")
-    if not isinstance(ref, str):
-        return body
-    return bodies.get(ref.removeprefix("#/components/requestBodies/"))

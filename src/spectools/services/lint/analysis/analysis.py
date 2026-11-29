@@ -60,6 +60,14 @@ class CheckInput:
         components = as_mapping(as_mapping(self.document).get("components"))
         return as_mapping(components.get(section))
 
+    def resolve(self, node: object) -> object:
+        """Follow a local components $ref one hop, or return node unchanged."""
+        ref = as_mapping(node).get("$ref")
+        if not isinstance(ref, str) or not ref.startswith("#/components/"):
+            return node
+        section, _, name = ref.removeprefix("#/components/").partition("/")
+        return self.components(section).get(name)
+
     def operations(self) -> list[Operation]:
         """Return every operation under paths, then under webhooks."""
         root = as_mapping(self.document)

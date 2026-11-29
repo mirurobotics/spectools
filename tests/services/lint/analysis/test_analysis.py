@@ -1,3 +1,5 @@
+import pytest
+
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
     Finding,
@@ -32,6 +34,22 @@ def test_components_returns_section_or_empty_map() -> None:
     assert spec.components("schemas") == {"Kind": {}}
     assert spec.components("parameters") == {}
     assert CheckInput("spec.yaml", "not a mapping").components("schemas") == {}
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        ({"$ref": "#/components/schemas/Kind"}, {"enum": ["a"]}),
+        ({"$ref": "#/components/schemas/Missing"}, None),
+        ({"$ref": "other.yaml#/Kind"}, {"$ref": "other.yaml#/Kind"}),
+        ({"type": "string"}, {"type": "string"}),
+        ("scalar", "scalar"),
+    ],
+)
+def test_resolve_follows_local_component_refs(node: object, expected: object) -> None:
+    document = {"components": {"schemas": {"Kind": {"enum": ["a"]}}}}
+    spec = CheckInput("spec.yaml", document)
+    assert spec.resolve(node) == expected
 
 
 def test_operations_lists_paths_then_webhooks() -> None:
