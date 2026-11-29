@@ -80,4 +80,3 @@ def _messages(schemas: object, parameters: object, paths: object = None) -> list
     document = {"components": components, "paths": paths}
     findings = searchparity.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]
-
