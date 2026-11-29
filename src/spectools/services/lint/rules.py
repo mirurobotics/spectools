@@ -1,21 +1,19 @@
 from collections.abc import Callable
 
-from spectools.services.lint.linter.analysis.analysis import Finding, Rule
-from spectools.services.lint.linter.varnameparity import varnameparity
+from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
+from spectools.services.lint.varnameparity import varnameparity
 
-type Check = Callable[[object, str], list[Finding]]
+type Check = Callable[[CheckInput], list[Finding]]
 
 
-def run_checks(document: object, path: str) -> list[Finding]:
+def run_checks(spec: CheckInput) -> list[Finding]:
     """Run every rule's check on one parsed spec."""
-    return [
-        finding for check in _checks().values() for finding in check(document, path)
-    ]
+    return [finding for check in _checks().values() for finding in check(spec)]
 
 
 def _checks() -> dict[Rule, Check]:
     return {
-        Rule.ENUM_VARNAME_PARITY: varnameparity.check,
+        Rule.VARNAMEPARITY: varnameparity.check,
     }
 
 
@@ -27,8 +25,8 @@ def describe_rules() -> str:
 
 def _descriptions() -> dict[Rule, str]:
     return {
-        Rule.INVALID_INPUT: "Input file is missing or cannot be parsed as YAML.",
-        Rule.ENUM_VARNAME_PARITY: (
+        Rule.INVALIDINPUT: "Input file is missing or cannot be parsed as YAML.",
+        Rule.VARNAMEPARITY: (
             "enum and x-enum-varnames must both be arrays, the same length, "
             "with unique non-empty varnames."
         ),

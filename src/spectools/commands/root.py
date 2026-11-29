@@ -1,6 +1,6 @@
 import argparse
 
-from spectools.commands.lint import add_lint_command
+from spectools.commands.lint import add_lint_commands
 
 
 def run(argv: list[str]) -> None:
@@ -15,5 +15,5 @@ def _new_parser() -> argparse.ArgumentParser:
         description="A collection of OpenAPI spec tools for Miru projects.",
     )
     commands = parser.add_subparsers(required=True)
-    add_lint_command(commands)
+    add_lint_commands(commands)
     return parser

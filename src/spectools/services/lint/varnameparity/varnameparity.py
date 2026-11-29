@@ -1,18 +1,27 @@
-from spectools.services.lint.linter.analysis.analysis import (
-    Finding,
-    Rule,
-    walk_mappings,
-)
+from collections.abc import Iterator
+
+from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 
 
-def check(document: object, path: str) -> list[Finding]:
+def check(spec: CheckInput) -> list[Finding]:
     """Report enums whose x-enum-varnames don't line up with their values."""
     return [
-        Finding(Rule.ENUM_VARNAME_PARITY, path, message)
-        for node in walk_mappings(document)
+        Finding(Rule.VARNAMEPARITY, spec.path, message)
+        for node in _walk_mappings(spec.document)
         if "enum" in node and "x-enum-varnames" in node
         for message in _problems(node["enum"], node["x-enum-varnames"])
     ]
+
+
+def _walk_mappings(node: object) -> Iterator[dict[object, object]]:
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if isinstance(current, dict):
+            yield current
+            pending.extend(current.values())
+        elif isinstance(current, list):
+            pending.extend(current)
 
 
 def _problems(values: object, varnames: object) -> list[str]:

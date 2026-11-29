@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Final
 
 from spectools.services.lint.lint import run_lint
-from spectools.services.lint.linter.rules import describe_rules
+from spectools.services.lint.rules import describe_rules
 from spectools.services.output.output import write_line
 
 _DESCRIPTION: Final = (
@@ -12,32 +12,26 @@ _DESCRIPTION: Final = (
 )
 
 
-def add_lint_command(
+def add_lint_commands(
     commands: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
-    """Add the lint command, which checks OpenAPI specs."""
-    parser = commands.add_parser(
+    """Add the lint command, which checks specs, and the rules command."""
+    lint = commands.add_parser(
         "lint", help="Lint OpenAPI specs", description=_DESCRIPTION
     )
-    parser.add_argument(
-        "--describe-rules",
-        action="store_true",
-        help="print each rule and what it checks, then exit",
-    )
-    parser.add_argument(
-        "files", nargs="*", type=Path, help="OpenAPI spec files to lint"
-    )
-    parser.set_defaults(handler=_run)
+    lint.add_argument("files", nargs="+", type=Path, help="OpenAPI spec files to lint")
+    lint.set_defaults(handler=_run_lint)
+    rules = commands.add_parser("rules", help="Print each lint rule and what it checks")
+    rules.set_defaults(handler=_run_rules)
 
 
-def _run(args: argparse.Namespace) -> None:
-    if args.describe_rules:
-        write_line(describe_rules())
-        return
-    if not args.files:
-        raise SystemExit("no spec files given: pass files or --describe-rules")
+def _run_lint(args: argparse.Namespace) -> None:
     findings = run_lint(args.files)
     for finding in findings:
         write_line(str(finding))
     if findings:
         raise SystemExit(f"{len(findings)} finding(s)")
+
+
+def _run_rules(_args: argparse.Namespace) -> None:
+    write_line(describe_rules())
