@@ -52,10 +52,13 @@ def _descriptions() -> dict[Rule, str]:
             "enum and x-enum-varnames must both be arrays, the same length, "
             "with unique non-empty varnames."
         ),
-        Rule.ORDERBYPAIRS: "Every *OrderBy field must have both :asc and :desc values.",
+        Rule.ORDERBYPAIRS: (
+            "Every field in an *OrderBy enum's string values must have both :asc "
+            "and :desc values."
+        ),
         Rule.ORDERBYFORMAT: (
-            "Every *OrderBy enum value must match field:asc or field:desc, with a "
-            "lowercase field."
+            "Every string value in an *OrderBy enum must match field:asc or "
+            "field:desc, with a lowercase field."
         ),
         Rule.VARNAMEPREFIX: (
             "A schema's x-enum-varnames must all start with their most common "

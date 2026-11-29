@@ -13,8 +13,9 @@ def test_check_accepts_complete_pairs(values: object) -> None:
 
 
 def test_check_reports_missing_directions() -> None:
-    values = ["name:asc", "created_at:desc", "created_at:asc", "size:up"]
+    values = ["size:up", "name:asc", "created_at:desc", "created_at:asc", "a:b:asc"]
     assert _messages({"SortOrderBy": {"enum": values}}) == [
+        "SortOrderBy field 'a:b' is missing direction(s): ['desc']",
         "SortOrderBy field 'name' is missing direction(s): ['desc']",
         "SortOrderBy field 'size' is missing direction(s): ['asc', 'desc']",
     ]

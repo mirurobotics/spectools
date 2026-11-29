@@ -21,6 +21,25 @@ def test_check_accepts_string_enum_with_default() -> None:
             ["SortOrderBy default 'b:asc' must be in enum."],
         ),
         (
+            {"type": "string", "enum": "name:asc", "default": "name"},
+            ["SortOrderBy must define a non-empty enum."],
+        ),
+        (
+            {"enum": ["a:asc"], "default": "a:asc"},
+            ["SortOrderBy must set type: string."],
+        ),
+        (
+            {"type": "integer", "enum": ["a:asc"]},
+            ["SortOrderBy must set type: string.", "SortOrderBy is missing default."],
+        ),
+        (
+            {"type": "integer", "enum": ["a:asc"], "default": "b:asc"},
+            [
+                "SortOrderBy must set type: string.",
+                "SortOrderBy default 'b:asc' must be in enum.",
+            ],
+        ),
+        (
             {"type": "integer"},
             [
                 "SortOrderBy must set type: string.",
