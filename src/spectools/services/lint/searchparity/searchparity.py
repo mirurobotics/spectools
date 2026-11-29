@@ -47,8 +47,7 @@ def check(spec: CheckInput) -> list[Finding]:
 def _operation_refs(spec: CheckInput) -> list[_OperationRefs]:
     pairs = [
         (_usage(operation), _parameter_refs(operation.parameters()))
-        for operation in spec.operations()
-        if not operation.is_webhook
+        for operation in spec.path_operations()
     ]
     return [(usage, refs) for usage, refs in pairs if refs]
 

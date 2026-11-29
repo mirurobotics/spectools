@@ -10,10 +10,13 @@ from spectools.services.lint.expansionprops import expansionprops
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
+from spectools.services.lint.scopesformat import scopesformat
+from spectools.services.lint.scopesrequired import scopesrequired
 from spectools.services.lint.searchparity import searchparity
 from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.varnameparity import varnameparity
 from spectools.services.lint.varnameprefix import varnameprefix
+from spectools.services.lint.versionheader import versionheader
 
 type Check = Callable[[CheckInput], list[Finding]]
 
@@ -33,10 +36,13 @@ def _checks() -> dict[Rule, Check]:
         Rule.ORDERBYFORMAT: orderbyformat.check,
         Rule.EXPANSIONPROPS: expansionprops.check,
         Rule.VARNAMEPREFIX: varnameprefix.check,
+        Rule.VERSIONHEADER: versionheader.check,
         Rule.SUMMARYLEN: summarylen.check,
         Rule.DESCREQUIRED: descrequired.check,
         Rule.DESCFORMAT: descformat.check,
         Rule.BODYREQUIRED: bodyrequired.check,
+        Rule.SCOPESREQUIRED: scopesrequired.check,
+        Rule.SCOPESFORMAT: scopesformat.check,
         Rule.DESCLEN: desclen.check,
     }
 
@@ -83,6 +89,10 @@ def _descriptions() -> dict[Rule, str]:
             "A schema's x-enum-varnames must all start with their most common "
             "prefix once two or more share it."
         ),
+        Rule.VERSIONHEADER: (
+            "Every path operation must take the Miru-Version header when the spec "
+            "defines a MiruVersion parameter."
+        ),
         Rule.SUMMARYLEN: "Operation and webhook summaries must be 2 words or fewer.",
         Rule.DESCREQUIRED: (
             "Operations, webhooks, responses, schema properties, and component "
@@ -93,5 +103,12 @@ def _descriptions() -> dict[Rule, str]:
             "descriptions must start with a capital letter and end with a period."
         ),
         Rule.BODYREQUIRED: "Every path operation requestBody must set required: true.",
+        Rule.SCOPESREQUIRED: (
+            "Every path operation must declare x-scopes once any path operation does."
+        ),
+        Rule.SCOPESFORMAT: (
+            "Each x-scopes entry needs a string slug and a boolean required, plus a "
+            "capitalized condition ending in a period exactly when required is false."
+        ),
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }
