@@ -8,6 +8,7 @@ from spectools.services.lint.analysis.analysis import (
     enum_strings,
 )
 
+
 def check(spec: CheckInput) -> list[Finding]:
     """Report OrderBy enum values not shaped like field:asc or field:desc."""
     findings = [
