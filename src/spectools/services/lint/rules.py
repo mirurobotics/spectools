@@ -37,8 +37,8 @@ def _descriptions() -> dict[Rule, str]:
             "with unique non-empty varnames."
         ),
         Rule.VARNAMEPREFIX: (
-            "A schema's x-enum-varnames must all start with the prefix "
-            "most of them share."
+            "A schema's x-enum-varnames must all start with their most common "
+            "prefix once two or more share it."
         ),
         Rule.SUMMARYLEN: "Operation and webhook summaries must be 2 words or fewer.",
         Rule.BODYREQUIRED: "Every requestBody must set required: true.",

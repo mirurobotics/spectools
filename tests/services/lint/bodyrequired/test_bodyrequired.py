@@ -31,7 +31,7 @@ def test_check_resolves_referenced_bodies(ref: str, expected: int) -> None:
     bodies = {
         "Required": {"required": True},
         "Optional": {"content": {}},
-        "Alias": {"$ref": "#/components/requestBodies/Required"},
+        "Alias": {"$ref": "#/components/requestBodies/Optional"},
     }
     document = {
         "paths": {"/devices": {"post": {"requestBody": {"$ref": ref}}}},
