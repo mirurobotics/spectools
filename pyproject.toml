@@ -15,7 +15,7 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "pytools @ git+https://github.com/mirurobotics/pytools@v0.1.0",
+    "pytools @ git+https://github.com/mirurobotics/pytools@2ed3bb8c923f639c99245e77fe1aff87c97d5cd1",
     "types-PyYAML==6.0.12.20261122",
 ]
 
