@@ -63,16 +63,16 @@ class CheckInput:
         section, _, name = ref.removeprefix("#/components/").partition("/")
         return self.components(section).get(name)
 
+    def components(self, section: str) -> dict[object, object]:
+        """Return one map under components, such as schemas, or an empty map."""
+        components = as_mapping(as_mapping(self.document).get("components"))
+        return as_mapping(components.get(section))
+
     def operations(self) -> list[Operation]:
         """Return every operation under paths, then under webhooks."""
         root = as_mapping(self.document)
         paths = _operations(root.get("paths"), is_webhook=False)
         return [*paths, *_operations(root.get("webhooks"), is_webhook=True)]
-
-    def components(self, section: str) -> dict[object, object]:
-        """Return one map under components, such as schemas, or an empty map."""
-        components = as_mapping(as_mapping(self.document).get("components"))
-        return as_mapping(components.get(section))
 
 
 def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
