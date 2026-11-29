@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-_METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 
 class Rule(StrEnum):
@@ -12,7 +12,10 @@ class Rule(StrEnum):
     VARNAMEPARITY = "MIRU006_ENUM_VARNAME_PARITY"
     VARNAMEPREFIX = "MIRU010_ENUM_VARNAME_PREFIX"
     SUMMARYLEN = "MIRU012_OPERATION_SUMMARY_LENGTH"
+    DESCREQUIRED = "MIRU013_DESCRIPTION_REQUIRED"
+    DESCFORMAT = "MIRU014_DESCRIPTION_FORMAT"
     BODYREQUIRED = "MIRU015_REQUEST_BODY_REQUIRED"
+    DESCLEN = "MIRU026_DESCRIPTION_LENGTH"
 
 
 @dataclass(frozen=True)
@@ -42,10 +45,27 @@ class Operation:
 
     def label(self) -> str:
         """Name the operation the way findings refer to it."""
+        kind = "Webhook" if self.is_webhook else "Operation"
+        return f"{kind} {self._subject()}"
+
+    def response_label(self, status: object) -> str:
+        """Name one of the operation's responses the way findings refer to it."""
+        prefix = "webhook " if self.is_webhook else ""
+        return f"Response {status} on {prefix}{self._subject()}"
+
+    def _subject(self) -> str:
         op_id = self.fields.get("operationId", "<unnamed>")
         if self.is_webhook:
-            return f"Webhook {self.route} (operationId={op_id})"
-        return f"Operation {self.method.upper()} {self.route} (operationId={op_id})"
+            return f"{self.route} (operationId={op_id})"
+        return f"{self.method.upper()} {self.route} (operationId={op_id})"
+
+
+@dataclass(frozen=True)
+class Described:
+    """A spec element that must carry a description."""
+
+    label: str
+    description: object
 
 
 @dataclass(frozen=True)
@@ -54,6 +74,34 @@ class CheckInput:
 
     path: str
     document: object
+
+    def described(self) -> list[Described]:
+        """Return operations, responses, schema properties and parameters."""
+        operations = self.operations()
+        parameters = self.components("parameters").items()
+        return [
+            *(
+                Described(item.label(), item.fields.get("description"))
+                for item in operations
+            ),
+            *(found for item in operations for found in _responses(item)),
+            *(
+                found
+                for name, schema in self.components("schemas").items()
+                for found in _schema_properties(str(name), schema)
+            ),
+            *(
+                Described(f"Component parameter {name}", parameter.get("description"))
+                for name, parameter in parameters
+                if isinstance(parameter, dict)
+            ),
+        ]
+
+    def operations(self) -> list[Operation]:
+        """Return every operation under paths, then under webhooks."""
+        root = as_mapping(self.document)
+        paths = _operations(root.get("paths"), is_webhook=False)
+        return [*paths, *_operations(root.get("webhooks"), is_webhook=True)]
 
     def resolve(self, node: object) -> object:
         """Follow a local components $ref one hop; None if its target is missing."""
@@ -67,12 +115,6 @@ class CheckInput:
         """Return one map under components, such as schemas, or an empty map."""
         components = as_mapping(as_mapping(self.document).get("components"))
         return as_mapping(components.get(section))
-
-    def operations(self) -> list[Operation]:
-        """Return every operation under paths, then under webhooks."""
-        root = as_mapping(self.document)
-        paths = _operations(root.get("paths"), is_webhook=False)
-        return [*paths, *_operations(root.get("webhooks"), is_webhook=True)]
 
 
 def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
@@ -88,8 +130,29 @@ def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
     fields = as_mapping(item)
     return [
         (method, as_mapping(fields[method]))
-        for method in _METHODS
+        for method in METHODS
         if isinstance(fields.get(method), dict)
+    ]
+
+
+def _responses(operation: Operation) -> list[Described]:
+    responses = as_mapping(operation.fields.get("responses"))
+    return [
+        Described(operation.response_label(status), response.get("description"))
+        for status, response in responses.items()
+        if isinstance(response, dict)
+    ]
+
+
+def _schema_properties(name: str, schema: object) -> list[Described]:
+    fields = as_mapping(schema)
+    all_of = fields.get("allOf")
+    entries = [fields, *(all_of if isinstance(all_of, list) else [])]
+    return [
+        Described(f"Property {name}.{prop}", prop_schema.get("description"))
+        for entry in entries
+        for prop, prop_schema in as_mapping(as_mapping(entry).get("properties")).items()
+        if isinstance(prop_schema, dict) and "$ref" not in prop_schema
     ]
 
 

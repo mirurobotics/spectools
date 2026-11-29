@@ -2,6 +2,7 @@ import pytest
 
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
+    Described,
     Finding,
     Operation,
     Rule,
@@ -27,6 +28,20 @@ def test_operation_label_names_method_route_and_id() -> None:
 def test_operation_label_names_webhook_without_method() -> None:
     operation = Operation("deploy", "post", {}, is_webhook=True)
     assert operation.label() == "Webhook deploy (operationId=<unnamed>)"
+
+
+def test_response_label_names_status_and_operation() -> None:
+    operation = Operation("/devices", "get", {"operationId": "listDevices"})
+    assert operation.response_label(200) == (
+        "Response 200 on GET /devices (operationId=listDevices)"
+    )
+
+
+def test_response_label_names_webhook() -> None:
+    operation = Operation("deploy", "post", {"operationId": "deploy"}, is_webhook=True)
+    assert operation.response_label("2XX") == (
+        "Response 2XX on webhook deploy (operationId=deploy)"
+    )
 
 
 def test_components_returns_section_or_empty_map() -> None:
@@ -73,6 +88,37 @@ def test_operations_lists_paths_then_webhooks() -> None:
 
 def test_operations_is_empty_for_scalar_document() -> None:
     assert CheckInput("spec.yaml", None).operations() == []
+
+
+def test_described_lists_every_documentable_element() -> None:
+    document = {
+        "paths": {
+            "/devices": {
+                "get": {
+                    "operationId": "listDevices",
+                    "description": "Lists devices.",
+                    "responses": {"200": {"description": "OK."}, "204": "bad"},
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Device": {
+                    "properties": {"name": {"description": "Name."}, "id": "bad"},
+                    "allOf": [{"properties": {"kind": {}}}, "bad"],
+                },
+                "Ref": {"properties": {"owner": {"$ref": "#/components/schemas/X"}}},
+            },
+            "parameters": {"Limit": {"description": "Max."}, "Bad": "bad"},
+        },
+    }
+    assert CheckInput("spec.yaml", document).described() == [
+        Described("Operation GET /devices (operationId=listDevices)", "Lists devices."),
+        Described("Response 200 on GET /devices (operationId=listDevices)", "OK."),
+        Described("Property Device.name", "Name."),
+        Described("Property Device.kind", None),
+        Described("Component parameter Limit", "Max."),
+    ]
 
 
 def test_as_mapping_returns_mappings_only() -> None:

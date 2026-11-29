@@ -2,6 +2,9 @@ from collections.abc import Callable
 
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.bodyrequired import bodyrequired
+from spectools.services.lint.descformat import descformat
+from spectools.services.lint.desclen import desclen
+from spectools.services.lint.descrequired import descrequired
 from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.varnameparity import varnameparity
 from spectools.services.lint.varnameprefix import varnameprefix
@@ -19,7 +22,10 @@ def _checks() -> dict[Rule, Check]:
         Rule.VARNAMEPARITY: varnameparity.check,
         Rule.VARNAMEPREFIX: varnameprefix.check,
         Rule.SUMMARYLEN: summarylen.check,
+        Rule.DESCREQUIRED: descrequired.check,
+        Rule.DESCFORMAT: descformat.check,
         Rule.BODYREQUIRED: bodyrequired.check,
+        Rule.DESCLEN: desclen.check,
     }
 
 
@@ -41,5 +47,13 @@ def _descriptions() -> dict[Rule, str]:
             "prefix once two or more share it."
         ),
         Rule.SUMMARYLEN: "Operation and webhook summaries must be 2 words or fewer.",
+        Rule.DESCREQUIRED: (
+            "Operations, webhooks, responses, schema properties, and component "
+            "parameters must have non-empty descriptions."
+        ),
+        Rule.DESCFORMAT: (
+            "Descriptions must start with a capital letter and end with a period."
+        ),
         Rule.BODYREQUIRED: "Every path operation requestBody must set required: true.",
+        Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }
