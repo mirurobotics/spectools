@@ -8,7 +8,7 @@ def test_check_accepts_matching_parameters() -> None:
         "ItemSearch": {"enum": ["id", "name"]},
     }
     parameters = {
-        "item_order_bys": _order_bys(),
+        "item_order_bys": _order_bys("Item"),
         "item_search_id": {},
         "item_search_name": {},
     }
@@ -20,29 +20,67 @@ def test_check_reports_values_without_parameters() -> None:
         "ItemOrderBy": {},
         "ItemSearch": {"enum": ["id", "name"]},
     }
-    parameters = {"item_order_bys": _order_bys(), "item_search_id": {}}
+    parameters = {"item_order_bys": _order_bys("Item"), "item_search_id": {}}
     assert _messages(schemas, parameters) == [
         "Search enum values are missing matching *_search_ parameters: "
         "[\"name (schemas: ['ItemSearch'])\"]; parameter prefix: item"
     ]
 
 
-def test_check_reports_parameters_without_values() -> None:
-    schemas: dict[str, object] = {"ItemOrderBy": {}, "ItemSearch": {"enum": ["id"]}}
-    parameters = {"sort": _order_bys(), "item_search_id": {}, "item_search_tag": {}}
-    refs = [{"$ref": f"#/components/parameters/{name}"} for name in parameters]
-    operation = {"operationId": "listItems", "parameters": refs}
-    paths = {"/items/{item_id}": {"get": operation}}
-    assert _messages(schemas, parameters, paths) == [
-        "Search parameters are missing matching *Search enum values: "
-        "[\"tag (parameters: ['item_search_tag']; used by: ['resource=items "
-        "endpoint=GET /items/{item_id} operationId=listItems'])\"]; checked "
-        "*Search schemas: ['ItemSearch']; parameter prefix: item"
+def test_check_reports_context_without_parameters() -> None:
+    schemas: dict[str, object] = {
+        "ItemOrderBy": {},
+        "ItemSearch": {"enum": ["id", "name"]},
+    }
+    assert _messages(schemas, {"item_order_bys": _order_bys("Item")}) == [
+        "Search enum values are missing matching *_search_ parameters: "
+        "[\"id (schemas: ['ItemSearch'])\", \"name (schemas: ['ItemSearch'])\"]; "
+        "parameter prefix: item"
     ]
 
 
-def _order_bys() -> dict[str, object]:
-    return {"schema": {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}}
+def test_check_prefers_family_context_to_overlap() -> None:
+    parameters = {
+        "dev_order_bys": _order_bys("Device"),
+        "dev_search_id": {},
+        "dev_search_name": {},
+    }
+    assert _messages(_device_schemas(), parameters) == [
+        "Search parameters are missing matching *Search enum values: "
+        "[\"name (parameters: ['dev_search_name']; used by: ['<unreferenced "
+        "component parameter>'])\"]; checked *Search schemas: ['DeviceSearch']; "
+        "parameter prefix: dev"
+    ]
+
+
+def test_check_prefers_operation_context_to_overlap() -> None:
+    parameters = {
+        "sort": _order_bys("Device"),
+        "dev_search_id": {},
+        "dev_search_name": {},
+    }
+    refs = [{"$ref": f"#/components/parameters/{name}"} for name in parameters]
+    operation = {"operationId": "listDevices", "parameters": refs[1:]}
+    paths = {"/devices/{device_id}": {"parameters": refs[:1], "get": operation}}
+    assert _messages(_device_schemas(), parameters, paths) == [
+        "Search parameters are missing matching *Search enum values: "
+        "[\"name (parameters: ['dev_search_name']; used by: ['resource=devices "
+        "endpoint=GET /devices/{device_id} operationId=listDevices'])\"]; checked "
+        "*Search schemas: ['DeviceSearch']; parameter prefix: dev"
+    ]
+
+
+def _order_bys(resource: str) -> dict[str, object]:
+    ref = f"#/components/schemas/{resource}OrderBy"
+    return {"schema": {"items": {"$ref": ref}}}
+
+
+def _device_schemas() -> dict[str, object]:
+    return {
+        "DeviceOrderBy": {},
+        "DeviceSearch": {"enum": ["id"]},
+        "OtherSearch": {"enum": ["id", "name"]},
+    }
 
 
 def test_check_reports_parameters_without_any_schema() -> None:
