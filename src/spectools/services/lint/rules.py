@@ -4,9 +4,9 @@ from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.bodyrequired import bodyrequired
 from spectools.services.lint.descformat import descformat
 from spectools.services.lint.desclen import desclen
+from spectools.services.lint.descrequired import descrequired
 from spectools.services.lint.expansionparity import expansionparity
 from spectools.services.lint.expansionprops import expansionprops
-from spectools.services.lint.descrequired import descrequired
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs

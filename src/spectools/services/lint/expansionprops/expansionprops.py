@@ -74,11 +74,6 @@ def _refs(entries: list[dict[object, object]]) -> list[str]:
 def _is_property(
     value: str, properties: set[str], schemas: dict[object, object]
 ) -> bool:
-    """Accept a property, the start of an ID property, or a schema's name in snake_case.
-
-    So "author" matches property author, "config_schema" matches config_schema_id,
-    and "current_release" matches a Release schema.
-    """
     if value in properties or any(prop.startswith(f"{value}_") for prop in properties):
         return True
     parts = value.split("_")
