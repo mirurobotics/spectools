@@ -1,0 +1,60 @@
+from pathlib import Path
+
+import pytest
+
+from spectools.services.lint.analysis.analysis import Finding, Rule
+from spectools.services.lint.lint import run_lint
+
+_SCALAR_VARNAMES = (
+    "components:\n  schemas:\n"
+    "    Kind:\n      enum: [a]\n      x-enum-varnames: KIND_A\n"
+    "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
+)
+_BOTH_ARRAYS = "enum and x-enum-varnames must both be arrays."
+
+
+@pytest.fixture
+def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Run from a temporary directory, so findings show paths relative to it."""
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def _write(path: Path, text: str) -> Path:
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_run_lint_reports_missing_file(in_tmp: Path) -> None:
+    findings = run_lint([in_tmp / "missing.yaml"])
+    assert findings == [
+        Finding(Rule.INVALIDINPUT, "missing.yaml", "File does not exist.")
+    ]
+
+
+def test_run_lint_reports_unparsable_yaml(in_tmp: Path) -> None:
+    findings = run_lint([_write(in_tmp / "bad.yaml", "key: [unclosed\n")])
+    assert [finding.rule for finding in findings] == [Rule.INVALIDINPUT]
+    assert findings[0].message.startswith("Failed to parse YAML: ")
+
+
+def test_run_lint_accepts_empty_file(in_tmp: Path) -> None:
+    assert run_lint([_write(in_tmp / "empty.yaml", "")]) == []
+
+
+def test_run_lint_dedups_and_sorts(in_tmp: Path) -> None:
+    second = _write(in_tmp / "b.yaml", _SCALAR_VARNAMES)
+    first = _write(in_tmp / "a.yaml", _SCALAR_VARNAMES)
+    findings = run_lint([second, first])
+    assert findings == [
+        Finding(Rule.VARNAMEPARITY, "a.yaml", _BOTH_ARRAYS),
+        Finding(Rule.VARNAMEPARITY, "b.yaml", _BOTH_ARRAYS),
+    ]
+
+
+def test_run_lint_keeps_paths_outside_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(Path(__file__).parent)
+    spec = _write(tmp_path / "spec.yaml", _SCALAR_VARNAMES)
+    assert {finding.path for finding in run_lint([spec])} == {spec.as_posix()}
