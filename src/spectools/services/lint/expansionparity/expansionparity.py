@@ -1,6 +1,7 @@
 from spectools.services.lint.analysis.analysis import (
     TOTAL_COUNT,
     CheckInput,
+    Expansion,
     Finding,
     Rule,
     enum_strings,
@@ -9,12 +10,9 @@ from spectools.services.lint.analysis.analysis import (
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report Expansion and ListExpansion enums that differ apart from total_count."""
-    lists = _values(spec, "ListExpansion")
-    singles = {
-        base: values
-        for base, values in _values(spec, "Expansion").items()
-        if not base.endswith("List")
-    }
+    expansions = spec.expansions()
+    singles = _values(expansions, is_list=False)
+    lists = _values(expansions, is_list=True)
     return [
         Finding(Rule.EXPANSIONPARITY, spec.path, message)
         for base in sorted(singles.keys() | lists.keys())
@@ -22,10 +20,11 @@ def check(spec: CheckInput) -> list[Finding]:
     ]
 
 
-def _values(spec: CheckInput, suffix: str) -> dict[str, set[str]]:
-    schemas = spec.schemas_with_suffix(suffix).items()
+def _values(expansions: list[Expansion], *, is_list: bool) -> dict[str, set[str]]:
     return {
-        name.removesuffix(suffix): set(enum_strings(schema)) for name, schema in schemas
+        item.resource: set(enum_strings(item.schema))
+        for item in expansions
+        if item.is_list == is_list
     }
 
 

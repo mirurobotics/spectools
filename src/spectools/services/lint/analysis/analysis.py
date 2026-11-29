@@ -86,6 +86,22 @@ def description_text(description: object) -> str:
 
 
 @dataclass(frozen=True)
+class Expansion:
+    """An *Expansion or *ListExpansion schema and the resource it expands."""
+
+    name: str
+    resource: str
+    is_list: bool
+    schema: object
+
+    @classmethod
+    def of(cls, name: str, schema: object) -> Self:
+        """Split a schema name into its resource and whether it is a list."""
+        base = name.removesuffix("Expansion")
+        return cls(name, base.removesuffix("List"), base.endswith("List"), schema)
+
+
+@dataclass(frozen=True)
 class CheckInput:
     """One parsed spec for the rule checks."""
 
@@ -129,6 +145,11 @@ class CheckInput:
             return node
         section, _, name = ref.removeprefix("#/components/").partition("/")
         return self.components(section).get(name)
+
+    def expansions(self) -> list[Expansion]:
+        """Return the *Expansion and *ListExpansion schemas."""
+        schemas = self.schemas_with_suffix("Expansion").items()
+        return [Expansion.of(name, schema) for name, schema in schemas]
 
     def schemas_with_suffix(self, suffix: str) -> dict[str, object]:
         """Return the component schemas whose name ends in suffix."""

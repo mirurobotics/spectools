@@ -17,7 +17,10 @@ def test_check_accepts_known_values() -> None:
             ]
         },
         "Release": {},
-        "DeviceExpansion": {"enum": ["created_by", "config_schema", "current_release"]},
+        "ReleaseNote": {},
+        "DeviceExpansion": {
+            "enum": ["created_by", "config_schema", "current_release", "release_note"]
+        },
         "DeviceListExpansion": {"enum": ["total_count", "created_by"]},
     }
     assert _messages(schemas) == []
@@ -25,12 +28,13 @@ def test_check_accepts_known_values() -> None:
 
 def test_check_reports_unknown_values() -> None:
     schemas: dict[str, object] = {
-        "Item": {"properties": {"name": {}}},
-        "ItemExpansion": {"enum": ["name", "tags", "owner"]},
+        "Item": {"properties": {"name": {}, "configuration": {}}},
+        "ItemExpansion": {"enum": ["name", "tags", "owner", "config"]},
         "ItemListExpansion": {"enum": ["total_count", "owner"]},
     }
     assert _messages(schemas) == [
-        "ItemExpansion has values that are not properties of Item: ['owner', 'tags']",
+        "ItemExpansion has values that are not properties of Item: "
+        "['config', 'owner', 'tags']",
         "ItemListExpansion has values that are not properties of Item: ['owner']",
     ]
 

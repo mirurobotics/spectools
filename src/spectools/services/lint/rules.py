@@ -70,8 +70,8 @@ def _descriptions() -> dict[Rule, str]:
         ),
         Rule.EXPANSIONPROPS: (
             "Values in an *Expansion enum, apart from total_count, must name a "
-            "property of its resource, a property's prefix before _, or a schema in "
-            "snake_case."
+            "property of its resource, a property's prefix before _, or a schema "
+            "named by the value or a trailing part of it, in snake_case."
         ),
         Rule.VARNAMEPREFIX: (
             "A schema's x-enum-varnames must all start with their most common "

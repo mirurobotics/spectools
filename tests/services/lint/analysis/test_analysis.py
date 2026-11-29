@@ -3,6 +3,7 @@ import pytest
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
     Documentable,
+    Expansion,
     Finding,
     Operation,
     Rule,
@@ -44,6 +45,19 @@ def test_response_label_names_webhook() -> None:
     assert operation.response_label("2XX") == (
         "Response 2XX on webhook deploy (operationId=deploy)"
     )
+
+
+def test_expansions_split_resource_and_list() -> None:
+    schemas: dict[str, object] = {
+        "DeviceExpansion": {},
+        "DeviceListExpansion": {},
+        "Device": {},
+    }
+    spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
+    assert spec.expansions() == [
+        Expansion("DeviceExpansion", "Device", False, {}),
+        Expansion("DeviceListExpansion", "Device", True, {}),
+    ]
 
 
 def test_schemas_with_suffix_selects_by_name() -> None:

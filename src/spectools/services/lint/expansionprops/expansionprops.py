@@ -1,6 +1,7 @@
 from spectools.services.lint.analysis.analysis import (
     TOTAL_COUNT,
     CheckInput,
+    Expansion,
     Finding,
     Rule,
     as_mapping,
@@ -10,21 +11,19 @@ from spectools.services.lint.analysis.analysis import (
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report Expansion enum values that name no property of their resource schema."""
-    expansions = spec.schemas_with_suffix("Expansion").items()
     return [
         Finding(Rule.EXPANSIONPROPS, spec.path, message)
-        for name, schema in expansions
-        for message in _unknown(spec, name, schema)
+        for expansion in spec.expansions()
+        for message in _unknown(spec, expansion)
     ]
 
 
-def _unknown(spec: CheckInput, name: str, schema: object) -> list[str]:
-    suffix = "ListExpansion" if name.endswith("ListExpansion") else "Expansion"
-    base = name.removesuffix(suffix)
+def _unknown(spec: CheckInput, expansion: Expansion) -> list[str]:
+    name, base = expansion.name, expansion.resource
     properties = _properties(spec, base)
     invalid = sorted(
         value
-        for value in enum_strings(schema)
+        for value in enum_strings(expansion.schema)
         if value != TOTAL_COUNT and not _is_property(spec, value, properties)
     )
     if not properties or not invalid:
