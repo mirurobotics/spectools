@@ -16,7 +16,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytools @ git+https://github.com/mirurobotics/pytools@v0.1.0",
-    "types-PyYAML==6.0.12.20261103",
+    "types-PyYAML==6.0.12.20261122",
 ]
 
 [project.scripts]
