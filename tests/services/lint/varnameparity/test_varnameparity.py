@@ -21,6 +21,7 @@ _NON_EMPTY: Final = "x-enum-varnames must only contain non-empty strings."
         ({"enum": ["a", "b"], "x-enum-varnames": ["A"]}, [_LENGTH]),
         ({"enum": ["a", "b"], "x-enum-varnames": [" ", " "]}, [_UNIQUE, _NON_EMPTY]),
         ({"enum": ["a"], "x-enum-varnames": [1]}, [_NON_EMPTY]),
+        ({"enum": ["a"], "x-enum-varnames": [["A"]]}, [_NON_EMPTY]),
     ],
 )
 def test_check_reports_varname_problems(
@@ -37,6 +38,12 @@ def test_check_finds_enums_nested_in_maps_and_lists() -> None:
 
 def test_check_ignores_scalar_document() -> None:
     assert _messages("not a mapping") == []
+
+
+def test_check_stops_on_cyclic_documents() -> None:
+    document: dict[str, object] = {"enum": ["a"], "x-enum-varnames": "A"}
+    document["self"] = document
+    assert _messages(document) == [_ARRAYS]
 
 
 def _messages(document: object) -> list[str]:

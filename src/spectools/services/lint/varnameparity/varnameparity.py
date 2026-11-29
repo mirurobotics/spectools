@@ -15,12 +15,16 @@ def check(spec: CheckInput) -> list[Finding]:
 
 def _walk_mappings(node: object) -> Iterator[dict[object, object]]:
     pending = [node]
+    seen: set[int] = set()
     while pending:
         current = pending.pop()
+        if not isinstance(current, dict | list) or id(current) in seen:
+            continue
+        seen.add(id(current))
         if isinstance(current, dict):
             yield current
             pending.extend(current.values())
-        elif isinstance(current, list):
+        else:
             pending.extend(current)
 
 
@@ -30,7 +34,8 @@ def _problems(values: object, varnames: object) -> list[str]:
     problems: list[str] = []
     if len(values) != len(varnames):
         problems.append("enum and x-enum-varnames must have equal length.")
-    if len(varnames) != len(set(varnames)):
+    names = [name for name in varnames if isinstance(name, str)]
+    if len(names) != len(set(names)):
         problems.append("x-enum-varnames values must be unique.")
     if any(not isinstance(name, str) or not name.strip() for name in varnames):
         problems.append("x-enum-varnames must only contain non-empty strings.")
