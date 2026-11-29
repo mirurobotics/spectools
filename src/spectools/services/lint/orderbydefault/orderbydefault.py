@@ -5,7 +5,7 @@ def check(spec: CheckInput) -> list[Finding]:
     """Report OrderBy schemas without a string type, an enum, and a default in it."""
     return [
         Finding(Rule.ORDERBYDEFAULT, spec.path, message)
-        for name, schema in spec.order_by_schemas().items()
+        for name, schema in spec.schemas_with_suffix("OrderBy").items()
         for message in _problems(name, schema)
     ]
 

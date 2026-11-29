@@ -11,9 +11,8 @@ from spectools.services.lint.analysis.analysis import (
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report OrderBy enum values not shaped like field:asc or field:desc."""
-    findings = [
-        (name, _invalid(schema)) for name, schema in spec.order_by_schemas().items()
-    ]
+    schemas = spec.schemas_with_suffix("OrderBy").items()
+    findings = [(name, _invalid(schema)) for name, schema in schemas]
     return [
         Finding(
             Rule.ORDERBYFORMAT,

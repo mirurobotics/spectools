@@ -5,6 +5,8 @@ from spectools.services.lint.bodyrequired import bodyrequired
 from spectools.services.lint.descformat import descformat
 from spectools.services.lint.desclen import desclen
 from spectools.services.lint.descrequired import descrequired
+from spectools.services.lint.expansionparity import expansionparity
+from spectools.services.lint.expansionprops import expansionprops
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
@@ -23,9 +25,11 @@ def run_checks(spec: CheckInput) -> list[Finding]:
 def _checks() -> dict[Rule, Check]:
     return {
         Rule.ORDERBYDEFAULT: orderbydefault.check,
+        Rule.EXPANSIONPARITY: expansionparity.check,
         Rule.VARNAMEPARITY: varnameparity.check,
         Rule.ORDERBYPAIRS: orderbypairs.check,
         Rule.ORDERBYFORMAT: orderbyformat.check,
+        Rule.EXPANSIONPROPS: expansionprops.check,
         Rule.VARNAMEPREFIX: varnameprefix.check,
         Rule.SUMMARYLEN: summarylen.check,
         Rule.DESCREQUIRED: descrequired.check,
@@ -48,6 +52,10 @@ def _descriptions() -> dict[Rule, str]:
             "Every *OrderBy schema must set type: string, a non-empty enum, and a "
             "default in that enum."
         ),
+        Rule.EXPANSIONPARITY: (
+            "A *ListExpansion enum must hold the same values as its *Expansion enum, "
+            "plus an optional total_count."
+        ),
         Rule.VARNAMEPARITY: (
             "enum and x-enum-varnames must both be arrays, the same length, "
             "with unique non-empty varnames."
@@ -59,6 +67,11 @@ def _descriptions() -> dict[Rule, str]:
         Rule.ORDERBYFORMAT: (
             "Every string value in an *OrderBy enum must match field:asc or "
             "field:desc, with a field of lowercase letters and underscores."
+        ),
+        Rule.EXPANSIONPROPS: (
+            "Values in an *Expansion enum, apart from total_count, must name a "
+            "property of its resource, a property's prefix before _, or a schema "
+            "named by the value or a trailing part of it, in snake_case."
         ),
         Rule.VARNAMEPREFIX: (
             "A schema's x-enum-varnames must all start with their most common "
