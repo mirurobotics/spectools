@@ -5,6 +5,9 @@ from spectools.services.lint.bodyrequired import bodyrequired
 from spectools.services.lint.descformat import descformat
 from spectools.services.lint.desclen import desclen
 from spectools.services.lint.descrequired import descrequired
+from spectools.services.lint.orderbydefault import orderbydefault
+from spectools.services.lint.orderbyformat import orderbyformat
+from spectools.services.lint.orderbypairs import orderbypairs
 from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.varnameparity import varnameparity
 from spectools.services.lint.varnameprefix import varnameprefix
@@ -19,7 +22,10 @@ def run_checks(spec: CheckInput) -> list[Finding]:
 
 def _checks() -> dict[Rule, Check]:
     return {
+        Rule.ORDERBYDEFAULT: orderbydefault.check,
         Rule.VARNAMEPARITY: varnameparity.check,
+        Rule.ORDERBYPAIRS: orderbypairs.check,
+        Rule.ORDERBYFORMAT: orderbyformat.check,
         Rule.VARNAMEPREFIX: varnameprefix.check,
         Rule.SUMMARYLEN: summarylen.check,
         Rule.DESCREQUIRED: descrequired.check,
@@ -38,9 +44,21 @@ def describe_rules() -> str:
 def _descriptions() -> dict[Rule, str]:
     return {
         Rule.INVALIDINPUT: "Input file is missing or cannot be parsed as YAML.",
+        Rule.ORDERBYDEFAULT: (
+            "Every *OrderBy schema must set type: string, a non-empty enum, and a "
+            "default in that enum."
+        ),
         Rule.VARNAMEPARITY: (
             "enum and x-enum-varnames must both be arrays, the same length, "
             "with unique non-empty varnames."
+        ),
+        Rule.ORDERBYPAIRS: (
+            "Every field in an *OrderBy enum's string values must have both :asc "
+            "and :desc values."
+        ),
+        Rule.ORDERBYFORMAT: (
+            "Every string value in an *OrderBy enum must match field:asc or "
+            "field:desc, with a field of lowercase letters and underscores."
         ),
         Rule.VARNAMEPREFIX: (
             "A schema's x-enum-varnames must all start with their most common "

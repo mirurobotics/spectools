@@ -8,6 +8,7 @@ from spectools.services.lint.analysis.analysis import (
     Rule,
     as_mapping,
     description_text,
+    enum_strings,
 )
 
 
@@ -43,6 +44,16 @@ def test_response_label_names_webhook() -> None:
     assert operation.response_label("2XX") == (
         "Response 2XX on webhook deploy (operationId=deploy)"
     )
+
+
+def test_order_by_schemas_selects_by_name_suffix() -> None:
+    schemas: dict[str, object] = {
+        "DeviceOrderBy": {"enum": []},
+        "Device": {},
+        "OrderByName": {},
+    }
+    spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
+    assert spec.order_by_schemas() == {"DeviceOrderBy": {"enum": []}}
 
 
 def test_components_returns_section_or_empty_map() -> None:
@@ -147,6 +158,14 @@ def test_description_text_strips_strings_only(
     description: object, expected: str
 ) -> None:
     assert description_text(description) == expected
+
+
+@pytest.mark.parametrize(
+    ("schema", "expected"),
+    [({"enum": ["a", 1, "b"]}, ["a", "b"]), ({"enum": "a"}, []), ("bad", [])],
+)
+def test_enum_strings_keeps_string_values(schema: object, expected: object) -> None:
+    assert enum_strings(schema) == expected
 
 
 def test_as_mapping_returns_mappings_only() -> None:

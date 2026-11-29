@@ -17,6 +17,7 @@ def _breaks_every_rule() -> dict[str, object]:
                 "Kind": {"enum": ["a"], "x-enum-varnames": "KIND_A"},
                 "Mode": {"x-enum-varnames": ["MODE_A", "MODE_B", "OTHER"]},
                 "Device": {"description": "x" * 121},
+                "SortOrderBy": {"type": "integer", "enum": ["name:asc", "Bad"]},
             },
             "parameters": {"Limit": {"description": "lowercase."}},
         },

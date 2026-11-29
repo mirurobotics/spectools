@@ -3,13 +3,17 @@ from enum import StrEnum
 from typing import Final, Self
 
 _METHODS: Final = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+ORDER_BY_DIRECTIONS: Final = frozenset(("asc", "desc"))
 
 
 class Rule(StrEnum):
     """A spec lint rule ID."""
 
     INVALIDINPUT = "MIRU000_INVALID_INPUT"
+    ORDERBYDEFAULT = "MIRU001_ORDER_BY_DEFAULT_REQUIRED"
     VARNAMEPARITY = "MIRU006_ENUM_VARNAME_PARITY"
+    ORDERBYPAIRS = "MIRU007_ORDER_BY_PAIR_COMPLETENESS"
+    ORDERBYFORMAT = "MIRU008_ORDER_BY_VALUE_FORMAT"
     VARNAMEPREFIX = "MIRU010_ENUM_VARNAME_PREFIX"
     SUMMARYLEN = "MIRU012_OPERATION_SUMMARY_LENGTH"
     DESCREQUIRED = "MIRU013_DESCRIPTION_REQUIRED"
@@ -123,6 +127,15 @@ class CheckInput:
         section, _, name = ref.removeprefix("#/components/").partition("/")
         return self.components(section).get(name)
 
+    def order_by_schemas(self) -> dict[str, object]:
+        """Return the component schemas whose name ends in OrderBy."""
+        schemas = self.components("schemas").items()
+        return {
+            str(name): schema
+            for name, schema in schemas
+            if str(name).endswith("OrderBy")
+        }
+
     def components(self, section: str) -> dict[object, object]:
         """Return one map under components, such as schemas, or an empty map."""
         components = as_mapping(as_mapping(self.document).get("components"))
@@ -167,6 +180,14 @@ def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
         for method in _METHODS
         if isinstance(fields.get(method), dict)
     ]
+
+
+def enum_strings(schema: object) -> list[str]:
+    """Return the string values of a schema's enum, or none if it has no enum."""
+    values = as_mapping(schema).get("enum")
+    if not isinstance(values, list):
+        return []
+    return [item for item in values if isinstance(item, str)]
 
 
 def as_mapping(node: object) -> dict[object, object]:
