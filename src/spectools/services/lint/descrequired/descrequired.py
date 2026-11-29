@@ -8,4 +8,3 @@ def check(spec: CheckInput) -> list[Finding]:
         for item in spec.documentable()
         if not item.text
     ]
-
