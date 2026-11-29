@@ -18,4 +18,3 @@ def _is_optional(body: object) -> bool:
     if not isinstance(body, dict) or "$ref" in body:
         return False
     return body.get("required") is not True
-
