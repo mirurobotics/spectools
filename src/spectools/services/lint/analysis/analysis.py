@@ -117,24 +117,6 @@ class CheckInput:
         return as_mapping(components.get(section))
 
 
-def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
-    routes = sorted(as_mapping(items).items(), key=lambda pair: str(pair[0]))
-    return [
-        Operation(str(route), method, fields, is_webhook=is_webhook)
-        for route, item in routes
-        for method, fields in _methods(item)
-    ]
-
-
-def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
-    fields = as_mapping(item)
-    return [
-        (method, as_mapping(fields[method]))
-        for method in METHODS
-        if isinstance(fields.get(method), dict)
-    ]
-
-
 def _responses(operation: Operation) -> list[Described]:
     responses = as_mapping(operation.fields.get("responses"))
     return [
@@ -153,6 +135,24 @@ def _schema_properties(name: str, schema: object) -> list[Described]:
         for entry in entries
         for prop, prop_schema in as_mapping(as_mapping(entry).get("properties")).items()
         if isinstance(prop_schema, dict) and "$ref" not in prop_schema
+    ]
+
+
+def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
+    routes = sorted(as_mapping(items).items(), key=lambda pair: str(pair[0]))
+    return [
+        Operation(str(route), method, fields, is_webhook=is_webhook)
+        for route, item in routes
+        for method, fields in _methods(item)
+    ]
+
+
+def _methods(item: object) -> list[tuple[str, dict[object, object]]]:
+    fields = as_mapping(item)
+    return [
+        (method, as_mapping(fields[method]))
+        for method in METHODS
+        if isinstance(fields.get(method), dict)
     ]
 
 

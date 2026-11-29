@@ -4,6 +4,14 @@ from spectools.services.lint.analysis.analysis import CheckInput
 from spectools.services.lint.descrequired import descrequired
 
 
+def test_check_covers_webhooks() -> None:
+    document = {"webhooks": {"deployed": {"post": {"operationId": "deployed"}}}}
+    findings = descrequired.check(CheckInput("spec.yaml", document))
+    assert [finding.message for finding in findings] == [
+        "Webhook deployed (operationId=deployed) is missing a description."
+    ]
+
+
 @pytest.mark.parametrize("description", [None, "", "   ", 3])
 def test_check_reports_missing_description(description: object) -> None:
     assert _messages(description) == [
@@ -13,14 +21,6 @@ def test_check_reports_missing_description(description: object) -> None:
 
 def test_check_accepts_description() -> None:
     assert _messages("Maximum results.") == []
-
-
-def test_check_covers_webhooks() -> None:
-    document = {"webhooks": {"deployed": {"post": {"operationId": "deployed"}}}}
-    findings = descrequired.check(CheckInput("spec.yaml", document))
-    assert [finding.message for finding in findings] == [
-        "Webhook deployed (operationId=deployed) is missing a description."
-    ]
 
 
 def _messages(description: object) -> list[str]:
