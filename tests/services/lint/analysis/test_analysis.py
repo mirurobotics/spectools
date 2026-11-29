@@ -119,6 +119,12 @@ def test_operations_lists_paths_then_webhooks() -> None:
     ]
 
 
+def test_operations_ignore_non_list_shared_parameters() -> None:
+    document = {"paths": {"/a": {"parameters": "bad", "get": {}}}}
+    [operation] = CheckInput("spec.yaml", document).operations()
+    assert operation.shared_parameters == []
+
+
 def test_operation_parameters_lists_shared_then_own() -> None:
     fields: dict[object, object] = {"parameters": [{"name": "own"}]}
     operation = Operation("/a", "get", fields, [{"name": "shared"}])
