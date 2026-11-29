@@ -56,7 +56,7 @@ class CheckInput:
     document: object
 
     def resolve(self, node: object) -> object:
-        """Follow a local components $ref one hop, or return node unchanged."""
+        """Follow a local components $ref one hop; None if its target is missing."""
         ref = as_mapping(node).get("$ref")
         if not isinstance(ref, str) or not ref.startswith("#/components/"):
             return node
