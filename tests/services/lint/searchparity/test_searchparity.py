@@ -1,3 +1,5 @@
+import pytest
+
 from spectools.services.lint.analysis.analysis import CheckInput
 from spectools.services.lint.searchparity import searchparity
 
@@ -62,7 +64,9 @@ def test_check_prefers_operation_context_to_overlap() -> None:
     refs = [{"$ref": f"#/components/parameters/{name}"} for name in parameters]
     operation = {"operationId": "listDevices", "parameters": refs[1:]}
     paths = {"/devices/{device_id}": {"parameters": refs[:1], "get": operation}}
-    assert _messages(_device_schemas(), parameters, paths) == [
+    webhooks = {"device": {"post": {"parameters": refs}}}
+    extra: dict[str, object] = {"paths": paths, "webhooks": webhooks}
+    assert _messages(_device_schemas(), parameters, extra) == [
         "Search parameters are missing matching *Search enum values: "
         "[\"name (parameters: ['dev_search_name']; used by: ['resource=devices "
         "endpoint=GET /devices/{device_id} operationId=listDevices'])\"]; checked "
@@ -92,7 +96,19 @@ def test_check_reports_parameters_without_any_schema() -> None:
     ]
 
 
-def test_check_infers_schema_by_overlap_then_name() -> None:
+def test_check_ranks_overlap_above_name() -> None:
+    schemas = {
+        "DeviceSearch": {"enum": ["id"]},
+        "ReleaseSearch": {"enum": ["id", "name", "version"]},
+    }
+    parameters = {"dev_search_id": {}, "dev_search_name": {}}
+    assert _messages(schemas, parameters) == [
+        "Search enum values are missing matching *_search_ parameters: "
+        "[\"version (schemas: ['ReleaseSearch'])\"]; parameter prefix: dev"
+    ]
+
+
+def test_check_breaks_overlap_ties_by_name() -> None:
     schemas = {
         "DeviceSearch": {"enum": ["id", "name"]},
         "ReleaseSearch": {"enum": ["id"]},
@@ -113,8 +129,47 @@ def test_check_skips_schemas_that_tie() -> None:
     ]
 
 
-def _messages(schemas: object, parameters: object, paths: object = None) -> list[str]:
+def test_check_skips_operations_mixing_resources() -> None:
+    schemas = {
+        "AOrderBy": {},
+        "BOrderBy": {},
+        "ASearch": {"enum": ["x"]},
+        "BSearch": {"enum": ["y"]},
+    }
+    parameters = {
+        "sort_a": {"schema": {"$ref": "#/components/schemas/AOrderBy"}},
+        "sort_b": {"schema": {"$ref": "#/components/schemas/BOrderBy"}},
+        "a_search_x": {},
+        "b_search_y": {},
+    }
+    refs = [{"$ref": f"#/components/parameters/{name}"} for name in parameters]
+    paths = {"/things": {"get": {"parameters": refs}}}
+    assert _messages(schemas, parameters, {"paths": paths}) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "ref"),
+    [
+        ("item_order_bys", {"items": {"$ref": "#/components/schemas/ItemOrderBy"}}),
+        (
+            "item_list_expansions",
+            {"items": {"$ref": "#/components/schemas/ItemListExpansion"}},
+        ),
+        ("item_expansions", {"$ref": "#/components/schemas/ItemExpansion"}),
+    ],
+)
+def test_check_reads_each_context_family(name: str, ref: object) -> None:
+    schemas = {"ItemSearch": {"enum": ["id"]}}
+    assert _messages(schemas, {name: {"schema": ref}}) == [
+        "Search enum values are missing matching *_search_ parameters: "
+        "[\"id (schemas: ['ItemSearch'])\"]; parameter prefix: item"
+    ]
+
+
+def _messages(
+    schemas: object, parameters: object, extra: dict[str, object] | None = None
+) -> list[str]:
     components = {"schemas": schemas, "parameters": parameters}
-    document = {"components": components, "paths": paths}
+    document = {"components": components, **(extra or {})}
     findings = searchparity.check(CheckInput("spec.yaml", document))
     return [finding.message for finding in findings]

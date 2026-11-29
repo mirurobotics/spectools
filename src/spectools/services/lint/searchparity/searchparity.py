@@ -45,9 +45,8 @@ def check(spec: CheckInput) -> list[Finding]:
 
 
 def _operation_refs(spec: CheckInput) -> list[_OperationRefs]:
-    paths = as_mapping(as_mapping(spec.document).get("paths"))
     pairs = [
-        (_usage(operation), _operation_parameters(paths, operation))
+        (_usage(operation), _parameter_refs(operation.parameters()))
         for operation in spec.operations()
         if not operation.is_webhook
     ]
@@ -67,16 +66,7 @@ def _usage(operation: Operation) -> str:
     return f"resource={resource} endpoint={endpoint}{suffix}"
 
 
-def _operation_parameters(
-    paths: dict[object, object], operation: Operation
-) -> set[str]:
-    shared = _parameter_refs(paths.get(operation.route))
-    return shared | _parameter_refs(operation.fields)
-
-
-def _parameter_refs(item: object) -> set[str]:
-    parameters = as_mapping(item).get("parameters")
-    nodes = parameters if isinstance(parameters, list) else []
+def _parameter_refs(nodes: list[object]) -> set[str]:
     targets = [component_ref(node) for node in nodes]
     return {
         target[1]
