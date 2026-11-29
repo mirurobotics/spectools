@@ -37,7 +37,11 @@ def test_check_accepts_valid_scopes(scopes: object) -> None:
             " requires a non-empty 'condition' when required is false.",
         ),
         (
-            {"slug": "a", "required": False, "condition": "when asked"},
+            {"slug": "a", "required": False, "condition": "when asked."},
+            ".condition must start with a capital letter and end with a period.",
+        ),
+        (
+            {"slug": "a", "required": False, "condition": "When asked"},
             ".condition must start with a capital letter and end with a period.",
         ),
     ],
