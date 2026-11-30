@@ -6,6 +6,7 @@ from spectools.services.lint.bodyrequired import bodyrequired
 from spectools.services.lint.descformat import descformat
 from spectools.services.lint.desclen import desclen
 from spectools.services.lint.descrequired import descrequired
+from spectools.services.lint.eventsummary import eventsummary
 from spectools.services.lint.expansionparity import expansionparity
 from spectools.services.lint.expansionprops import expansionprops
 from spectools.services.lint.objectexample import objectexample
@@ -13,6 +14,7 @@ from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
 from spectools.services.lint.queryexample import queryexample
+from spectools.services.lint.requestsuffix import requestsuffix
 from spectools.services.lint.scopesformat import scopesformat
 from spectools.services.lint.scopesrequired import scopesrequired
 from spectools.services.lint.searchparity import searchparity
@@ -51,6 +53,8 @@ def _checks() -> dict[Rule, Check]:
         Rule.QUERYEXAMPLE: queryexample.check,
         Rule.TOTALCOUNTEXAMPLE: totalcountexample.check,
         Rule.ARRAYEXAMPLE: arrayexample.check,
+        Rule.REQUESTSUFFIX: requestsuffix.check,
+        Rule.EVENTSUMMARY: eventsummary.check,
         Rule.DESCLEN: desclen.check,
     }
 
@@ -134,6 +138,14 @@ def _descriptions() -> dict[Rule, str]:
             "In each schema a successful path response reaches, the array "
             "properties its *Expansion or *ListExpansion enum names must set an "
             "example."
+        ),
+        Rule.REQUESTSUFFIX: (
+            "A component schema a path operation's JSON requestBody names must end "
+            "in Request or Event."
+        ),
+        Rule.EVENTSUMMARY: (
+            "Every *Event schema, other than Event itself, must have a non-empty "
+            "x-summary."
         ),
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }
