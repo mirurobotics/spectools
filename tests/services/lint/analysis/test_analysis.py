@@ -12,7 +12,7 @@ from spectools.services.lint.analysis.analysis import (
     description_text,
     enum_strings,
     is_sentence,
-    parameter_component,
+    named_component,
     schema_component,
 )
 
@@ -245,10 +245,10 @@ def test_is_sentence_needs_capital_and_period(text: str, expected: bool) -> None
         ({"name": "limit"}, None),
     ],
 )
-def test_parameter_component_names_parameters_only(
+def test_named_component_checks_section_and_name(
     node: object, expected: object
 ) -> None:
-    assert parameter_component(node) == expected
+    assert named_component(node, "parameters") == expected
 
 
 @pytest.mark.parametrize(

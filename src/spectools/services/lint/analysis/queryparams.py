@@ -4,7 +4,7 @@ from spectools.services.lint.analysis.analysis import (
     CheckInput,
     Operation,
     as_mapping,
-    parameter_component,
+    named_component,
 )
 
 
@@ -65,7 +65,7 @@ def _effective(spec: CheckInput, operation: Operation) -> list[QueryParameter]:
         if fields.get("in") != "query":
             continue
         parameter = QueryParameter(
-            parameter_component(node), operation.endpoint(), fields
+            named_component(node, "parameters"), operation.endpoint(), fields
         )
         effective[_key(parameter)] = parameter
     return list(effective.values())

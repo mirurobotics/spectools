@@ -8,7 +8,7 @@ from spectools.services.lint.analysis.analysis import (
     Operation,
     Rule,
     enum_strings,
-    parameter_component,
+    named_component,
     schema_component,
 )
 
@@ -65,7 +65,7 @@ def _usage(operation: Operation) -> str:
 
 
 def _parameter_refs(nodes: list[object]) -> set[str]:
-    components = [parameter_component(node) for node in nodes]
+    components = [named_component(node, "parameters") for node in nodes]
     return {name for name in components if name is not None}
 
 

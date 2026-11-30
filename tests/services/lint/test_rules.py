@@ -10,7 +10,18 @@ def test_run_checks_runs_every_rule() -> None:
 def _breaks_every_rule() -> dict[str, object]:
     return {
         "paths": {
-            "/devices": {"post": {"summary": "Create a device", "requestBody": {}}},
+            "/devices": {
+                "post": {
+                    "summary": "Create a device",
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Device"},
+                            },
+                        },
+                    },
+                },
+            },
             "/items": {
                 "get": {
                     "x-scopes": ["items:read"],
@@ -34,6 +45,7 @@ def _breaks_every_rule() -> dict[str, object]:
                 "SortOrderBy": {"type": "integer", "enum": ["name:asc", "Bad"]},
                 "Item": {"properties": {"id": {}, "tags": {"type": "array"}}},
                 "ItemListExpansion": {"enum": ["owner", "tags"]},
+                "DeviceEvent": {},
             },
             "parameters": {
                 "Limit": {"description": "lowercase."},
