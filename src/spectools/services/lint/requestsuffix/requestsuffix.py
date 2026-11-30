@@ -6,7 +6,7 @@ from spectools.services.lint.analysis.analysis import (
     Operation,
     Rule,
     as_mapping,
-    component_ref,
+    named_component,
 )
 
 _SUFFIXES: Final = ("Request", "Event")
@@ -30,5 +30,4 @@ def check(spec: CheckInput) -> list[Finding]:
 def _body_schema(spec: CheckInput, operation: Operation) -> str | None:
     body = as_mapping(spec.resolve(operation.fields.get("requestBody")))
     media = as_mapping(as_mapping(body.get("content")).get("application/json"))
-    target = component_ref(media.get("schema"))
-    return target[1] if target is not None and target[0] == "schemas" else None
+    return named_component(media.get("schema"), "schemas")

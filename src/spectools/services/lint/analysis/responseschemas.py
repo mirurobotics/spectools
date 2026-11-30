@@ -1,7 +1,7 @@
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
     as_mapping,
-    component_ref,
+    named_component,
 )
 
 
@@ -24,7 +24,7 @@ def response_schemas(spec: CheckInput) -> list[str]:
             pending.extend(node)
             continue
         pending.extend([*node.values(), spec.resolve(node)])
-        target = component_ref(node)
-        if target is not None and target[0] == "schemas":
-            found.add(target[1])
+        name = named_component(node, "schemas")
+        if name is not None:
+            found.add(name)
     return sorted(found)
