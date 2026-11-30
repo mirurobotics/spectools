@@ -50,5 +50,5 @@ def _messages(config: object) -> list[str]:
 
 
 def _spec() -> dict[str, object]:
-    operations = {"get": {}, "post": {}, "head": {}}
+    operations: dict[str, object] = {"get": {}, "post": {}, "head": {}}
     return {"paths": {"/devices": operations}}

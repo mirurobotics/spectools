@@ -26,6 +26,10 @@ def test_check_reports_events_on_one_side() -> None:
 
 
 def _messages(config: object) -> list[str]:
-    schemas = {"Event": {}, "DeviceAddedEvent": {}, "DeviceSetEvent": {}}
+    schemas: dict[str, object] = {
+        "Event": {},
+        "DeviceAddedEvent": {},
+        "DeviceSetEvent": {},
+    }
     spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}}, config)
     return [finding.message for finding in stainlessevents.check(spec)]
