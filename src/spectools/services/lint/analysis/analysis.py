@@ -250,11 +250,6 @@ def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
     return operations
 
 
-def parameter_component(node: object) -> str | None:
-    """Return the component parameter a node's $ref names, if it names one."""
-    return named_component(node, "parameters")
-
-
 def schema_component(parameter: object) -> str | None:
     """Return the component schema a parameter's schema, or its items, names."""
     schema = as_mapping(as_mapping(parameter).get("schema"))
