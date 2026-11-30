@@ -46,15 +46,13 @@ def test_lint_reads_stainless_pairs(
     assert "MIRU018_STAINLESS_ROUTE_PARITY" in capsys.readouterr().out
 
 
-def test_lint_reads_config_without_files(
+def test_lint_reads_redocly_apis_without_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "spec.yaml").write_text(_UNEQUAL, encoding="utf-8")
     redocly = "apis:\n  main:\n    root: spec.yaml\n"
-    (tmp_path / "redocly.yaml").write_text(redocly, encoding="utf-8")
-    config = "redocly: redocly.yaml\n"
-    (tmp_path / "spectools.yaml").write_text(config, encoding="utf-8")
+    (tmp_path / ".redocly.yaml").write_text(redocly, encoding="utf-8")
     with pytest.raises(SystemExit) as excinfo:
         run(["lint"])
     assert excinfo.value.code == "1 finding(s)"

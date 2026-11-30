@@ -1,38 +1,36 @@
 from pathlib import Path
-from typing import TypeGuard
+from typing import Final, TypeGuard
 
 import yaml
 
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.rules import run_checks
 
+_REDOCLY_CONFIG: Final = ".redocly.yaml"
+_SPECTOOLS_CONFIG: Final = "spectools.yaml"
 
-def run_lint_config(config: Path) -> list[Finding]:
-    """Lint the APIs a spectools config's Redocly config lists, with Stainless pairs."""
-    specs, stainless, problems = _read_config(config)
-    if problems:
-        return problems
+
+def run_lint_repo(root: Path) -> list[Finding]:
+    """Lint the APIs the repo's Redocly config lists, with its spectools pairs."""
+    stainless, problems = _read_stainless(root / _SPECTOOLS_CONFIG)
+    specs, api_problems = _read_api_roots(root / _REDOCLY_CONFIG)
+    if problems or api_problems:
+        return [*problems, *api_problems]
     return run_lint(specs, stainless)
 
 
-def _read_config(
-    config: Path,
-) -> tuple[list[Path], list[tuple[Path, Path]], list[Finding]]:
+def _read_stainless(config: Path) -> tuple[list[tuple[Path, Path]], list[Finding]]:
+    if not config.exists():
+        return [], []
     document, problems = _load(config)
     if problems:
-        return [], [], problems
-    fields: dict[object, object] = document if isinstance(document, dict) else {}
-    redocly, pairs = fields.get("redocly"), fields.get("stainless", {})
-    if not _is_relative_path(redocly):
-        message = "redocly must be the relative path of a Redocly config."
-        return [], [], [_config_problem(config, message)]
+        return [], problems
+    pairs = document.get("stainless", {}) if isinstance(document, dict) else None
     if not _is_path_map(pairs):
         message = "stainless must map each spec to its Stainless config."
-        return [], [], [_config_problem(config, message)]
+        return [], [_config_problem(config, message)]
     base = config.parent
-    specs, problems = _read_api_roots(base / redocly)
-    stainless = [(base / spec, base / path) for spec, path in pairs.items()]
-    return specs, stainless, problems
+    return [(base / spec, base / path) for spec, path in pairs.items()], []
 
 
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:

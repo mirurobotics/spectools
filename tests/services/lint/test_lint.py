@@ -4,7 +4,7 @@ from typing import Final
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
-from spectools.services.lint.lint import run_lint, run_lint_config
+from spectools.services.lint.lint import run_lint, run_lint_repo
 
 _SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
@@ -12,7 +12,6 @@ _SCALAR_VARNAMES: Final = (
     "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
-_REDOCLY: Final = "redocly must be the relative path of a Redocly config."
 _APIS: Final = "apis must give each API a relative root spec."
 _PAIRS: Final = "stainless must map each spec to its Stainless config."
 _LIST_DEVICES: Final = (
@@ -27,44 +26,38 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def test_run_lint_config_lints_redocly_apis(in_tmp: Path) -> None:
+def test_run_lint_repo_lints_redocly_apis(in_tmp: Path) -> None:
     (in_tmp / "apis" / "cli").mkdir(parents=True)
     _write(in_tmp / "apis" / "cli" / "spec.yaml", _LIST_DEVICES)
     _write(in_tmp / "apis" / "kinds.yaml", _SCALAR_VARNAMES)
     _write(in_tmp / "cli.yml", "resources: {}\n")
     _write(
-        in_tmp / "redocly.yaml",
+        in_tmp / ".redocly.yaml",
         "apis:\n  cli:\n    root: apis/cli/spec.yaml\n"
         "  kinds:\n    root: apis/kinds.yaml\n",
     )
-    config = _write(
-        in_tmp / "spectools.yaml",
-        "redocly: redocly.yaml\nstainless:\n  apis/cli/spec.yaml: cli.yml\n",
-    )
-    findings = run_lint_config(config)
+    _write(in_tmp / "spectools.yaml", "stainless:\n  apis/cli/spec.yaml: cli.yml\n")
+    findings = run_lint_repo(in_tmp)
     assert [(finding.rule, finding.path) for finding in findings] == [
         (Rule.STAINLESSROUTES, "apis/cli/spec.yaml"),
         (Rule.VARNAMEPARITY, "apis/kinds.yaml"),
     ]
 
 
-@pytest.mark.parametrize(
-    ("text", "message"),
-    [
-        (None, "File does not exist."),
-        ("- redocly.yaml\n", _REDOCLY),
-        ("redocly: /abs/redocly.yaml\n", _REDOCLY),
-        ("redocly: redocly.yaml\nstainless: [cli.yml]\n", _PAIRS),
-    ],
-)
-def test_run_lint_config_rejects_bad_config(
-    in_tmp: Path, text: str | None, message: str
-) -> None:
-    config = in_tmp / "spectools.yaml"
-    if text is not None:
-        _write(config, text)
-    assert run_lint_config(config) == [
-        Finding(Rule.INVALIDINPUT, "spectools.yaml", message)
+def test_run_lint_repo_needs_no_spectools_config(in_tmp: Path) -> None:
+    _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
+    _write(in_tmp / ".redocly.yaml", "apis:\n  main:\n    root: spec.yaml\n")
+    assert run_lint_repo(in_tmp) == [
+        Finding(Rule.VARNAMEPARITY, "spec.yaml", _BOTH_ARRAYS)
+    ]
+
+
+@pytest.mark.parametrize("text", ["- cli.yml\n", "stainless: [cli.yml]\n"])
+def test_run_lint_repo_rejects_bad_pairs(in_tmp: Path, text: str) -> None:
+    _write(in_tmp / ".redocly.yaml", "apis:\n  main:\n    root: spec.yaml\n")
+    _write(in_tmp / "spectools.yaml", text)
+    assert run_lint_repo(in_tmp) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", _PAIRS)
     ]
 
 
@@ -78,14 +71,13 @@ def test_run_lint_config_rejects_bad_config(
         ("apis:\n  cli:\n    root: /abs/spec.yaml\n", _APIS),
     ],
 )
-def test_run_lint_config_rejects_bad_redocly_apis(
+def test_run_lint_repo_rejects_bad_redocly_apis(
     in_tmp: Path, text: str | None, message: str
 ) -> None:
-    config = _write(in_tmp / "spectools.yaml", "redocly: redocly.yaml\n")
     if text is not None:
-        _write(in_tmp / "redocly.yaml", text)
-    assert run_lint_config(config) == [
-        Finding(Rule.INVALIDINPUT, "redocly.yaml", message)
+        _write(in_tmp / ".redocly.yaml", text)
+    assert run_lint_repo(in_tmp) == [
+        Finding(Rule.INVALIDINPUT, ".redocly.yaml", message)
     ]
 
 
