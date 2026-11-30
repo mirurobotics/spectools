@@ -3,8 +3,7 @@ from spectools.services.lint.analysis.analysis import (
     CheckInput,
     Finding,
     Rule,
-    as_mapping,
-    schema_ref_node,
+    schema_component,
 )
 from spectools.services.lint.analysis.queryparams import (
     QueryParameter,
@@ -30,10 +29,9 @@ def check(spec: CheckInput) -> list[Finding]:
 
 def _is_list_expansion(parameter: QueryParameter) -> bool:
     name = parameter.fields.get("name")
-    ref = as_mapping(schema_ref_node(parameter.fields)).get("$ref")
-    return (isinstance(name, str) and name.endswith("_list_expansions")) or (
-        isinstance(ref, str) and ref.endswith("ListExpansion")
-    )
+    if isinstance(name, str) and name.endswith("_list_expansions"):
+        return True
+    return (schema_component(parameter.fields) or "").endswith("ListExpansion")
 
 
 def _has_total_count(example: object) -> bool:

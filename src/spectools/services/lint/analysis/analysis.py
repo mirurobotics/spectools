@@ -232,10 +232,19 @@ def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
 
 def parameter_component(node: object) -> str | None:
     """Return the component parameter a node's $ref names, if it names one."""
+    return _named_component(node, "parameters")
+
+
+def schema_component(parameter: object) -> str | None:
+    """Return the component schema a parameter's schema, or its items, names."""
+    schema = as_mapping(as_mapping(parameter).get("schema"))
+    node = schema if isinstance(schema.get("$ref"), str) else schema.get("items")
+    return _named_component(node, "schemas")
+
+
+def _named_component(node: object, section: str) -> str | None:
     target = component_ref(node)
-    if target is None or target[0] != "parameters" or not target[1]:
-        return None
-    return target[1]
+    return target[1] if target and target[0] == section and target[1] else None
 
 
 def component_ref(node: object) -> tuple[str, str] | None:
@@ -262,12 +271,6 @@ def enum_strings(schema: object) -> list[str]:
     if not isinstance(values, list):
         return []
     return [item for item in values if isinstance(item, str)]
-
-
-def schema_ref_node(parameter: object) -> object:
-    """Return a parameter's schema if it has a $ref, or else the schema's items."""
-    schema = as_mapping(as_mapping(parameter).get("schema"))
-    return schema if isinstance(schema.get("$ref"), str) else schema.get("items")
 
 
 def as_mapping(node: object) -> dict[object, object]:

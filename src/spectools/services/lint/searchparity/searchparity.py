@@ -7,10 +7,9 @@ from spectools.services.lint.analysis.analysis import (
     Finding,
     Operation,
     Rule,
-    component_ref,
     enum_strings,
     parameter_component,
-    schema_ref_node,
+    schema_component,
 )
 
 _CONTEXT_SUFFIXES: Final = ("_order_bys", "_list_expansions", "_expansions")
@@ -123,10 +122,10 @@ def _split_search(name: str) -> tuple[str, str] | None:
 
 
 def _search_schema(spec: CheckInput, parameter: object) -> str:
-    target = component_ref(schema_ref_node(parameter))
-    if target is None or target[0] != "schemas":
+    name = schema_component(parameter)
+    if name is None:
         return ""
-    base = _strip_suffix(target[1], _CONTEXT_SCHEMA_SUFFIXES)
+    base = _strip_suffix(name, _CONTEXT_SCHEMA_SUFFIXES)
     search = f"{base}Search"
     return search if base and search in spec.components("schemas") else ""
 
