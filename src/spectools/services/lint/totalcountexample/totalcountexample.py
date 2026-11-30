@@ -29,18 +29,28 @@ def check(spec: CheckInput) -> list[Finding]:
 
 def _is_list_expansion(parameter: QueryParameter) -> bool:
     schema = as_mapping(parameter.fields.get("schema"))
-    refs = [schema.get("$ref"), as_mapping(schema.get("items")).get("$ref")]
-    return parameter.name.endswith("_list_expansions") or any(
-        isinstance(ref, str) and ref.endswith("ListExpansion") for ref in refs
+    candidates = [
+        (parameter.fields.get("name"), "_list_expansions"),
+        (schema.get("$ref"), "ListExpansion"),
+        (as_mapping(schema.get("items")).get("$ref"), "ListExpansion"),
+    ]
+    return any(
+        isinstance(name, str) and name.endswith(suffix) for name, suffix in candidates
     )
 
 
 def _has_total_count(example: object) -> bool:
-    if isinstance(example, list):
-        return any(_has_total_count(item) for item in example)
-    if isinstance(example, dict):
-        return any(_has_total_count(value) for value in example.values())
-    return example == TOTAL_COUNT
+    seen: set[int] = set()
+    stack = [example]
+    while stack:
+        node = stack.pop()
+        if node == TOTAL_COUNT:
+            return True
+        if not isinstance(node, dict | list) or id(node) in seen:
+            continue
+        seen.add(id(node))
+        stack.extend(node.values() if isinstance(node, dict) else node)
+    return False
 
 
 def _example(parameter: QueryParameter) -> object:
