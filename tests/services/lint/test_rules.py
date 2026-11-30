@@ -10,7 +10,8 @@ def test_run_checks_runs_every_rule() -> None:
 def _breaks_every_rule() -> dict[str, object]:
     return {
         "paths": {
-            "/devices": {"post": {"summary": "Create a device", "requestBody": {}}}
+            "/devices": {"post": {"summary": "Create a device", "requestBody": {}}},
+            "/items": {"get": {"x-scopes": ["items:read"]}},
         },
         "components": {
             "schemas": {
@@ -24,6 +25,7 @@ def _breaks_every_rule() -> dict[str, object]:
             "parameters": {
                 "Limit": {"description": "lowercase."},
                 "item_search_tag": {"description": "Tag."},
+                "MiruVersion": {"description": "Version."},
             },
         },
     }

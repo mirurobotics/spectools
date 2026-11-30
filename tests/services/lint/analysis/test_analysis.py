@@ -11,6 +11,7 @@ from spectools.services.lint.analysis.analysis import (
     component_ref,
     description_text,
     enum_strings,
+    is_sentence,
 )
 
 
@@ -119,6 +120,12 @@ def test_operations_lists_paths_then_webhooks() -> None:
     ]
 
 
+def test_operations_ignore_non_list_shared_parameters() -> None:
+    document = {"paths": {"/a": {"parameters": "bad", "get": {}}}}
+    [operation] = CheckInput("spec.yaml", document).operations()
+    assert operation.shared_parameters == []
+
+
 def test_operation_parameters_lists_shared_then_own() -> None:
     fields: dict[object, object] = {"parameters": [{"name": "own"}]}
     operation = Operation("/a", "get", fields, [{"name": "shared"}])
@@ -128,6 +135,15 @@ def test_operation_parameters_lists_shared_then_own() -> None:
 
 def test_operations_is_empty_for_scalar_document() -> None:
     assert CheckInput("spec.yaml", None).operations() == []
+
+
+def test_path_operations_leaves_out_webhooks() -> None:
+    document = {
+        "paths": {"/a": {"get": {"operationId": "a"}}},
+        "webhooks": {"deploy": {"post": {"operationId": "deploy"}}},
+    }
+    operations = CheckInput("spec.yaml", document).path_operations()
+    assert [item.route for item in operations] == ["/a"]
 
 
 def test_documentable_lists_operations_and_responses() -> None:
@@ -186,6 +202,14 @@ def test_description_text_strips_strings_only(
     description: object, expected: str
 ) -> None:
     assert description_text(description) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("Text.", True), ("text.", False), ("Text", False), ("", False)],
+)
+def test_is_sentence_needs_capital_and_period(text: str, expected: bool) -> None:
+    assert is_sentence(text) is expected
 
 
 @pytest.mark.parametrize(

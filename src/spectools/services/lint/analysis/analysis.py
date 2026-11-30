@@ -19,10 +19,13 @@ class Rule(StrEnum):
     ORDERBYFORMAT = "MIRU008_ORDER_BY_VALUE_FORMAT"
     EXPANSIONPROPS = "MIRU009_EXPANSION_SCHEMA_PROPERTY_MATCH"
     VARNAMEPREFIX = "MIRU010_ENUM_VARNAME_PREFIX"
+    VERSIONHEADER = "MIRU011_MIRU_VERSION_HEADER"
     SUMMARYLEN = "MIRU012_OPERATION_SUMMARY_LENGTH"
     DESCREQUIRED = "MIRU013_DESCRIPTION_REQUIRED"
     DESCFORMAT = "MIRU014_DESCRIPTION_FORMAT"
     BODYREQUIRED = "MIRU015_REQUEST_BODY_REQUIRED"
+    SCOPESREQUIRED = "MIRU016_X_SCOPES_REQUIRED"
+    SCOPESFORMAT = "MIRU017_X_SCOPES_FORMAT"
     DESCLEN = "MIRU026_DESCRIPTION_LENGTH"
 
 
@@ -92,6 +95,11 @@ def description_text(description: object) -> str:
     return description.strip() if isinstance(description, str) else ""
 
 
+def is_sentence(text: str) -> bool:
+    """Say whether text starts with a capital letter and ends with a period."""
+    return text[:1].isupper() and text.endswith(".")
+
+
 @dataclass(frozen=True)
 class Expansion:
     """An *Expansion or *ListExpansion schema and the resource it expands."""
@@ -145,9 +153,13 @@ class CheckInput:
 
     def operations(self) -> list[Operation]:
         """Return every operation under paths, then under webhooks."""
-        root = as_mapping(self.document)
-        paths = _operations(root.get("paths"), is_webhook=False)
-        return [*paths, *_operations(root.get("webhooks"), is_webhook=True)]
+        webhooks = as_mapping(self.document).get("webhooks")
+        return [*self.path_operations(), *_operations(webhooks, is_webhook=True)]
+
+    def path_operations(self) -> list[Operation]:
+        """Return every operation under paths."""
+        paths = as_mapping(self.document).get("paths")
+        return _operations(paths, is_webhook=False)
 
     def resolve(self, node: object) -> object:
         """Follow a local components $ref one hop; None if its target is missing."""
