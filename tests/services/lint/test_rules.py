@@ -3,7 +3,7 @@ from spectools.services.lint.rules import describe_rules, run_checks
 
 
 def test_run_checks_runs_every_rule() -> None:
-    stainless = {
+    stainless: dict[object, object] = {
         "resources": {
             "items": {"methods": {"list": "get /missing"}},
             "events": {"models": {"gone": "#/components/schemas/GoneEvent"}},

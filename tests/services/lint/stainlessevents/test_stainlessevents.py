@@ -7,7 +7,9 @@ from spectools.services.lint.stainlessevents import stainlessevents
 @pytest.mark.parametrize(
     "config", [None, {}, {"resources": {}}, {"resources": {"events": []}}]
 )
-def test_check_skips_configs_without_events(config: object) -> None:
+def test_check_skips_configs_without_events(
+    config: dict[object, object] | None,
+) -> None:
     assert _messages(config) == []
 
 
@@ -24,7 +26,7 @@ def test_check_reports_events_on_one_side() -> None:
     ]
 
 
-def _messages(config: object) -> list[str]:
+def _messages(config: dict[object, object] | None) -> list[str]:
     schemas: dict[str, object] = {
         "Event": {},
         "DeviceAddedEvent": {},

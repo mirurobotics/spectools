@@ -8,8 +8,9 @@ from spectools.services.lint.analysis.analysis import (
 
 def check(spec: CheckInput) -> list[Finding]:
     """Report *Event schemas and Stainless event models that don't match."""
-    resources = as_mapping(as_mapping(spec.stainless).get("resources"))
-    events = resources.get("events")
+    if spec.stainless is None:
+        return []
+    events = as_mapping(spec.stainless.get("resources")).get("events")
     if not isinstance(events, dict):
         return []
     refs = as_mapping(events.get("models")).values()

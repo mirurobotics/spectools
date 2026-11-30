@@ -45,17 +45,19 @@ def _lint_file(file: Path, config: Path | None) -> list[Finding]:
     document, problems = _load(file)
     if problems:
         return problems
-    stainless: object = None
+    stainless: dict[object, object] | None = None
     if config is not None:
         stainless, problems = _load_config(config)
     spec = CheckInput(_display_path(file), document, stainless)
     return [*problems, *run_checks(spec)]
 
 
-def _load_config(config: Path) -> tuple[object, list[Finding]]:
+def _load_config(config: Path) -> tuple[dict[object, object] | None, list[Finding]]:
     stainless, problems = _load(config)
-    if problems or isinstance(stainless, dict):
-        return stainless, problems
+    if problems:
+        return None, problems
+    if isinstance(stainless, dict):
+        return stainless, []
     message = "Stainless config must be a mapping."
     return None, [Finding(Rule.INVALIDINPUT, _display_path(config), message)]
 

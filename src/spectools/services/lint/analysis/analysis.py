@@ -138,7 +138,7 @@ class CheckInput:
 
     path: str
     document: object
-    stainless: object = None
+    stainless: dict[object, object] | None = None
 
     def documentable(self) -> list[Documentable]:
         """Return operations, responses, schema properties and parameters."""

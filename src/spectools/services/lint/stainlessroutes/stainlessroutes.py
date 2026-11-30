@@ -40,7 +40,7 @@ def check(spec: CheckInput) -> list[Finding]:
     ]
 
 
-def _config_routes(config: object) -> tuple[set[str], set[str]]:
+def _config_routes(config: dict[object, object]) -> tuple[set[str], set[str]]:
     active: set[str] = set()
     skipped: set[str] = set()
     for method in _config_methods(config):
@@ -52,10 +52,10 @@ def _config_routes(config: object) -> tuple[set[str], set[str]]:
     return active, skipped
 
 
-def _config_methods(config: object) -> list[object]:
+def _config_methods(config: dict[object, object]) -> list[object]:
     methods: list[object] = []
     seen: set[int] = set()
-    pending = [as_mapping(config).get("resources")]
+    pending = [config.get("resources")]
     while pending:
         resources = pending.pop()
         if not isinstance(resources, dict) or id(resources) in seen:

@@ -7,7 +7,7 @@ def test_check_skips_specs_without_config() -> None:
 
 
 def test_check_reports_routes_on_one_side() -> None:
-    config = {
+    config: dict[object, object] = {
         "resources": {
             "devices": {
                 "methods": {
@@ -47,7 +47,7 @@ def test_check_ignores_non_route_methods() -> None:
     assert _messages({"resources": {"devices": {"methods": methods}}}) == []
 
 
-def _messages(config: object) -> list[str]:
+def _messages(config: dict[object, object]) -> list[str]:
     findings = stainlessroutes.check(CheckInput("spec.yaml", _spec(), config))
     return [finding.message for finding in findings]
 
