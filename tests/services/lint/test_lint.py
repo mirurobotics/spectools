@@ -72,6 +72,7 @@ def test_run_lint_config_rejects_bad_config(
     ("text", "message"),
     [
         (None, "File does not exist."),
+        ("extends: [recommended]\n", _APIS),
         ("apis: {}\n", _APIS),
         ("apis:\n  cli: spec.yaml\n", _APIS),
         ("apis:\n  cli:\n    root: /abs/spec.yaml\n", _APIS),
