@@ -12,6 +12,9 @@ _SCALAR_VARNAMES: Final = (
     "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
+_LIST_DEVICES: Final = (
+    "paths:\n  /devices:\n    get:\n      description: List devices.\n"
+)
 
 
 @pytest.fixture
@@ -57,8 +60,7 @@ def test_run_lint_keeps_paths_outside_cwd(
 
 
 def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
-    text = "paths:\n  /devices:\n    get:\n      description: List devices.\n"
-    spec = _write(in_tmp / "spec.yaml", text)
+    spec = _write(in_tmp / "spec.yaml", _LIST_DEVICES)
     config = _write(in_tmp / "cli.yml", "resources: {}\n")
     assert run_lint([spec], [(Path("./spec.yaml"), config)]) == [
         Finding(
@@ -79,7 +81,7 @@ def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
 def test_run_lint_reports_broken_stainless_config(
     in_tmp: Path, text: str | None, message: str
 ) -> None:
-    spec = _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
+    spec = _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES + _LIST_DEVICES)
     config = in_tmp / "cli.yml"
     if text is not None:
         _write(config, text)
@@ -92,15 +94,19 @@ def test_run_lint_reports_broken_stainless_config(
 
 
 def test_run_lint_reports_unmatched_stainless_specs(in_tmp: Path) -> None:
-    spec = _write(in_tmp / "spec.yaml", "")
-    config = _write(in_tmp / "cli.yml", "")
-    pairs = [(spec, config), (Path("spec.yaml"), config), (Path("b.yaml"), config)]
-    assert run_lint([spec], pairs) == [
-        Finding(
-            Rule.INVALIDINPUT, "b.yaml", "Has a Stainless config but isn't linted."
-        ),
-        Finding(Rule.INVALIDINPUT, "spec.yaml", "Has more than one Stainless config."),
+    spec = _write(in_tmp / "spec.yaml", _LIST_DEVICES)
+    routes = "resources:\n  devices:\n    methods:\n      purge: delete /devices\n"
+    first = _write(in_tmp / "first.yml", routes)
+    second = _write(in_tmp / "second.yml", "resources: {}\n")
+    pairs = [(spec, first), (Path("spec.yaml"), second), (Path("b.yaml"), first)]
+    findings = run_lint([spec], pairs)
+    assert [finding.message for finding in findings] == [
+        "Has a Stainless config but isn't linted.",
+        "Has more than one Stainless config.",
+        "Route delete /devices is in Stainless config but not in OpenAPI spec",
+        "Route get /devices is in OpenAPI spec but not in Stainless config",
     ]
+    assert findings[0].path == "b.yaml"
 
 
 def _write(path: Path, text: str) -> Path:
