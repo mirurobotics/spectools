@@ -48,4 +48,3 @@ def _has_total_count(example: object) -> bool:
         seen.add(id(node))
         stack.extend(node.values() if isinstance(node, dict) else node)
     return False
-
