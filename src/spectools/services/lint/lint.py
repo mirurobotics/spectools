@@ -50,7 +50,9 @@ def _read_stainless(
     document, problems = _load(config)
     if problems:
         return [], problems
-    pairs = (document.get("stainless") or {}) if isinstance(document, dict) else None
+    pairs = document.get("stainless") if isinstance(document, dict) else document
+    if pairs is None:
+        pairs = {}
     if not _is_path_map(pairs):
         message = "stainless must map each API to its Stainless config."
         return [], [_config_problem(config, message)]

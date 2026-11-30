@@ -35,8 +35,8 @@ def test_run_lint_repo_lints_redocly_apis(in_tmp: Path) -> None:
     _write(repo / "cli.yml", "resources: {}\n")
     _write(
         repo / ".redocly.yaml",
-        "apis:\n  cli:\n    root: apis/cli/spec.yaml\n"
-        "  kinds:\n    root: apis/kinds.yaml\n",
+        "apis:\n  kinds:\n    root: apis/kinds.yaml\n"
+        "  cli:\n    root: apis/cli/spec.yaml\n",
     )
     _write(repo / "spectools.yaml", "stainless:\n  cli: cli.yml\n")
     findings = run_lint_repo(repo)
@@ -62,6 +62,7 @@ def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
     [
         ("- cli.yml\n", _PAIRS),
         ("stainless: [cli.yml]\n", _PAIRS),
+        ("stainless: []\n", _PAIRS),
         ("stainless:\n  main: 3\n", _PAIRS),
         ("stainless:\n  main: /abs/cli.yml\n", _PAIRS),
         (
