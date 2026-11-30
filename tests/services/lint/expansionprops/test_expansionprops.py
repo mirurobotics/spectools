@@ -49,9 +49,11 @@ def test_check_follows_alias_schemas() -> None:
     schemas: dict[str, object] = {
         "Item": {"$ref": "#/components/schemas/BaseItem"},
         "BaseItem": {"properties": {"owner": {}}},
-        "ItemExpansion": {"enum": ["owner"]},
+        "ItemExpansion": {"enum": ["owner", "tags"]},
     }
-    assert _messages(schemas) == []
+    assert _messages(schemas) == [
+        "ItemExpansion has values that are not properties of Item: ['tags']"
+    ]
 
 
 def _messages(schemas: object) -> list[str]:
