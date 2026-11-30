@@ -50,7 +50,9 @@ def _read_stainless(
     document, problems = _load(config)
     if problems:
         return [], problems
-    pairs = document.get("stainless") if isinstance(document, dict) else document
+    if not isinstance(document, dict) or not set(document) <= {"stainless"}:
+        return [], [_config_problem(config, "Only a stainless key is supported.")]
+    pairs = document.get("stainless")
     if pairs is None:
         pairs = {}
     if not _is_path_map(pairs):
@@ -58,7 +60,7 @@ def _read_stainless(
         return [], [_config_problem(config, message)]
     unknown = sorted(set(pairs) - set(apis))
     if unknown:
-        names = ", ".join(unknown)
+        names = ", ".join(repr(name) for name in unknown)
         message = f"stainless names APIs the Redocly config doesn't list: {names}."
         return [], [_config_problem(config, message)]
     base = config.parent

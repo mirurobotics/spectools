@@ -14,6 +14,7 @@ _SCALAR_VARNAMES: Final = (
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
 _APIS: Final = "apis must give each API a relative root spec."
 _PAIRS: Final = "stainless must map each API to its Stainless config."
+_KEYS: Final = "Only a stainless key is supported."
 _REDOCLY: Final = "apis:\n  main:\n    root: spec.yaml\n"
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"
@@ -60,18 +61,19 @@ def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("- cli.yml\n", _PAIRS),
+        ("- cli.yml\n", _KEYS),
+        ("stainles:\n  main: cli.yml\n", _KEYS),
         ("stainless: [cli.yml]\n", _PAIRS),
         ("stainless: []\n", _PAIRS),
         ("stainless:\n  main: 3\n", _PAIRS),
         ("stainless:\n  main: /abs/cli.yml\n", _PAIRS),
         (
             "stainless:\n  main: cli.yml\n  cli: cli.yml\n",
-            "stainless names APIs the Redocly config doesn't list: cli.",
+            "stainless names APIs the Redocly config doesn't list: 'cli'.",
         ),
         (
             'stainless:\n  "": cli.yml\n',
-            "stainless names APIs the Redocly config doesn't list: .",
+            "stainless names APIs the Redocly config doesn't list: ''.",
         ),
     ],
 )
