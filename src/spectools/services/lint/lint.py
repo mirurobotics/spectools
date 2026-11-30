@@ -28,7 +28,7 @@ def _read_apis(redocly: Path) -> tuple[dict[str, Path], list[Finding]]:
     roots = _api_roots(document)
     if not roots or not _is_path_map(roots):
         message = "apis must give each API a relative root spec."
-        return {}, [_config_problem(redocly, message)]
+        return {}, [_invalid_input(redocly, message)]
     return {name: redocly.parent / root for name, root in roots.items()}, []
 
 
@@ -51,24 +51,20 @@ def _read_stainless(
     if problems:
         return [], problems
     if not isinstance(document, dict) or not set(document) <= {"stainless"}:
-        return [], [_config_problem(config, "Only a stainless key is supported.")]
+        return [], [_invalid_input(config, "Only a stainless key is supported.")]
     pairs = document.get("stainless")
     if pairs is None:
         pairs = {}
     if not _is_path_map(pairs):
         message = "stainless must map each API to its Stainless config."
-        return [], [_config_problem(config, message)]
+        return [], [_invalid_input(config, message)]
     unknown = sorted(set(pairs) - set(apis))
     if unknown:
         names = ", ".join(repr(name) for name in unknown)
         message = f"stainless names APIs the Redocly config doesn't list: {names}."
-        return [], [_config_problem(config, message)]
+        return [], [_invalid_input(config, message)]
     base = config.parent
     return [(apis[name], base / path) for name, path in pairs.items()], []
-
-
-def _config_problem(config: Path, message: str) -> Finding:
-    return Finding(Rule.INVALIDINPUT, _display_path(config), message)
 
 
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
@@ -113,7 +109,7 @@ def _pair_configs(
         else:
             configs[key] = config
             continue
-        problems.append(Finding(Rule.INVALIDINPUT, _display_path(spec), message))
+        problems.append(_invalid_input(spec, message))
     return configs, problems
 
 
@@ -135,19 +131,22 @@ def _load_config(config: Path) -> tuple[dict[object, object] | None, list[Findin
     if isinstance(stainless, dict):
         return stainless, []
     message = "Stainless config must be a mapping."
-    return None, [Finding(Rule.INVALIDINPUT, _display_path(config), message)]
+    return None, [_invalid_input(config, message)]
 
 
 def _load(file: Path) -> tuple[object, list[Finding]]:
-    path = _display_path(file)
     try:
         document = yaml.safe_load(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return None, [Finding(Rule.INVALIDINPUT, path, "File does not exist.")]
+        return None, [_invalid_input(file, "File does not exist.")]
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as err:
         message = f"Failed to parse YAML: {err}"
-        return None, [Finding(Rule.INVALIDINPUT, path, message)]
+        return None, [_invalid_input(file, message)]
     return ({} if document is None else document), []
+
+
+def _invalid_input(file: Path, message: str) -> Finding:
+    return Finding(Rule.INVALIDINPUT, _display_path(file), message)
 
 
 def _display_path(file: Path) -> str:

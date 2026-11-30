@@ -47,7 +47,7 @@ def test_run_lint_repo_lints_redocly_apis(in_tmp: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize("text", [None, "stainless:\n"])
+@pytest.mark.parametrize("text", [None, "", "stainless:\n"])
 def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
     _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
     _write(in_tmp / ".redocly.yaml", _REDOCLY)
@@ -63,6 +63,7 @@ def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
     [
         ("- cli.yml\n", _KEYS),
         ("stainles:\n  main: cli.yml\n", _KEYS),
+        ("stainless:\n  main: cli.yml\nextra: 1\n", _KEYS),
         ("stainless: [cli.yml]\n", _PAIRS),
         ("stainless: []\n", _PAIRS),
         ("stainless:\n  main: 3\n", _PAIRS),
