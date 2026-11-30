@@ -50,6 +50,20 @@ def test_run_lint_config_reports_unmatched_glob(in_tmp: Path) -> None:
     ]
 
 
+def test_run_lint_config_reports_invalid_glob(
+    in_tmp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def reject(_base: Path, _pattern: str) -> list[Path]:
+        raise ValueError("bad pattern")
+
+    monkeypatch.setattr(Path, "glob", reject)
+    config = _write(in_tmp / "spectools.yaml", "specs: [apis/**.yaml]\n")
+    message = "Invalid spec glob 'apis/**.yaml': bad pattern"
+    assert run_lint_config(config) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", message)
+    ]
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [

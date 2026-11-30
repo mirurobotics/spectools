@@ -59,11 +59,21 @@ def _find_specs(config: Path, patterns: list[str]) -> tuple[list[Path], list[Fin
     specs: list[Path] = []
     problems: list[Finding] = []
     for pattern in patterns:
-        matches = sorted(path for path in config.parent.glob(pattern) if path.is_file())
-        if not matches:
-            problems.append(_config_problem(config, f"No spec matches {pattern!r}."))
+        matches, problem = _glob_specs(config.parent, pattern)
+        if problem is not None:
+            problems.append(_config_problem(config, problem))
         specs.extend(matches)
     return specs, problems
+
+
+def _glob_specs(base: Path, pattern: str) -> tuple[list[Path], str | None]:
+    try:
+        matches = sorted(path for path in base.glob(pattern) if path.is_file())
+    except ValueError as err:
+        return [], f"Invalid spec glob {pattern!r}: {err}"
+    if not matches:
+        return [], f"No spec matches {pattern!r}."
+    return matches, None
 
 
 def _config_problem(config: Path, message: str) -> Finding:
