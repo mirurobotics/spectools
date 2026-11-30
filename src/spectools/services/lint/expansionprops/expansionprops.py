@@ -32,32 +32,12 @@ def _unknown(spec: CheckInput, expansion: Expansion) -> list[str]:
 
 
 def _properties(spec: CheckInput, name: str) -> set[str]:
-    found: set[str] = set()
-    seen: set[str] = set()
-    pending = [spec.components("schemas").get(name)]
-    while pending:
-        schema = as_mapping(pending.pop())
-        entries = _all_of(schema)
-        found.update(_names(schema), *(_names(entry) for entry in entries))
-        linked = [
-            entry
-            for entry in entries
-            if "$ref" in entry and str(entry["$ref"]) not in seen
-        ]
-        seen.update(str(entry["$ref"]) for entry in linked)
-        pending.extend(spec.resolve(entry) for entry in linked)
-    return found
-
-
-def _all_of(schema: dict[object, object]) -> list[dict[object, object]]:
-    entries = schema.get("allOf")
-    if not isinstance(entries, list):
-        return []
-    return [as_mapping(entry) for entry in entries]
-
-
-def _names(schema: dict[object, object]) -> set[str]:
-    return {str(prop) for prop in as_mapping(schema.get("properties"))}
+    schema = spec.components("schemas").get(name)
+    return {
+        str(prop)
+        for part in spec.schema_parts(schema)
+        for prop in as_mapping(part.get("properties"))
+    }
 
 
 def _is_property(spec: CheckInput, value: str, properties: set[str]) -> bool:

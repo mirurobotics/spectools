@@ -1,7 +1,25 @@
 import pytest
 
-from spectools.services.lint.analysis.analysis import CheckInput
+from spectools.services.lint.analysis.analysis import CheckInput, Finding
 from spectools.services.lint.arrayexample import arrayexample
+
+
+@pytest.mark.parametrize("enum", ["DeviceExpansion", "DeviceListExpansion"])
+def test_check_reads_either_expansion_enum(enum: str) -> None:
+    schemas: dict[str, object] = {
+        "Device": {"properties": {"groups": {"type": "array"}}},
+        enum: {"enum": ["groups"]},
+    }
+    assert len(_check(schemas)) == 1
+
+
+def test_check_skips_unreachable_schemas() -> None:
+    schemas: dict[str, object] = {
+        "Device": {"properties": {}},
+        "Fleet": {"properties": {"groups": {"type": "array"}}},
+        "FleetExpansion": {"enum": ["groups"]},
+    }
+    assert _check(schemas) == []
 
 
 @pytest.mark.parametrize(
@@ -26,6 +44,14 @@ def test_check_reads_inherited_properties() -> None:
     assert len(_messages({"allOf": [base]})) == 1
 
 
+def test_check_lets_later_all_of_parts_win() -> None:
+    groups = {"type": "array", "example": []}
+    own = {"properties": {"groups": groups}}
+    base = {"$ref": "#/components/schemas/Base"}
+    assert len(_messages({"allOf": [own, base]})) == 1
+    assert _messages({"allOf": [base, own]}) == []
+
+
 @pytest.mark.parametrize(
     "device",
     [
@@ -41,17 +67,20 @@ def test_check_accepts_examples_and_other_properties(device: object) -> None:
 
 
 def _messages(device: object) -> list[str]:
-    schemas = {
+    schemas: dict[str, object] = {
         "Device": device,
         "DeviceExpansion": {"enum": ["groups", "total_count"]},
         "DeviceListExpansion": {"enum": ["groups", "total_count"]},
         "Groups": {"type": "array"},
         "Base": {"properties": {"groups": {"type": "array"}}},
     }
+    return [finding.message for finding in _check(schemas)]
+
+
+def _check(schemas: dict[str, object]) -> list[Finding]:
     responses = {"200": {"$ref": "#/components/schemas/Device"}}
     document = {
         "paths": {"/devices": {"get": {"responses": responses}}},
         "components": {"schemas": schemas},
     }
-    findings = arrayexample.check(CheckInput("spec.yaml", document))
-    return [finding.message for finding in findings]
+    return arrayexample.check(CheckInput("spec.yaml", document))
