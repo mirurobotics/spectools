@@ -11,6 +11,14 @@ from spectools.services.lint.totalcountexample import totalcountexample
         {"name": "device_list_expansions", "schema": {"example": "owner"}},
         {"name": "device_expansions", "example": "total_count"},
         {"name": "device_list_expansions", "example": 3},
+        {
+            "name": "expand",
+            "schema": {
+                "$ref": "#/components/schemas/Device",
+                "items": {"$ref": "#/components/schemas/DeviceListExpansion"},
+            },
+            "example": "total_count",
+        },
     ],
 )
 def test_check_accepts_parameter(parameter: dict[str, object]) -> None:
