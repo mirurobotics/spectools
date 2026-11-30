@@ -67,6 +67,10 @@ def _read_stainless(
     return [(apis[name], base / path) for name, path in pairs.items()], []
 
 
+def _config_problem(config: Path, message: str) -> Finding:
+    return Finding(Rule.INVALIDINPUT, _display_path(config), message)
+
+
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
     return isinstance(value, dict) and all(
         isinstance(name, str) and _is_relative_path(path)
@@ -76,10 +80,6 @@ def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
 
 def _is_relative_path(value: object) -> TypeGuard[str]:
     return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
-
-
-def _config_problem(config: Path, message: str) -> Finding:
-    return Finding(Rule.INVALIDINPUT, _display_path(config), message)
 
 
 def run_lint(
