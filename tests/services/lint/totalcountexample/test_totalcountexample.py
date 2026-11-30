@@ -50,7 +50,7 @@ def test_check_reports_total_count_example(parameter: dict[str, object]) -> None
 
 
 def test_check_prefers_parameter_example_to_schema() -> None:
-    parameter = {
+    parameter: dict[str, object] = {
         "name": "device_list_expansions",
         "example": ["owner"],
         "schema": {"example": ["total_count"]},

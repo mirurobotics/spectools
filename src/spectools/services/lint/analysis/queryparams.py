@@ -17,25 +17,28 @@ class QueryParameter:
     fields: dict[object, object]
 
 
+def query_parameters(spec: CheckInput) -> list[QueryParameter]:
+    """List each operation's query parameters, a component one only at first use."""
+    uses = [
+        (f"{operation.method.upper()} {operation.route}", item)
+        for operation in spec.path_operations()
+        for item in _effective(spec, operation)
+    ]
+    seen: set[str] = set()
+    found: list[QueryParameter] = []
+    for usage, item in uses:
+        if item.component in seen:
+            continue
+        if item.component is not None:
+            seen.add(item.component)
+        found.append(QueryParameter(_name(item), usage, item.fields))
+    return found
+
+
 @dataclass(frozen=True)
 class _Effective:
     component: str | None
     fields: dict[object, object]
-
-
-def query_parameters(spec: CheckInput) -> list[QueryParameter]:
-    """List each operation's query parameters, a component one only at first use."""
-    seen: set[str] = set()
-    found: list[QueryParameter] = []
-    for operation in spec.path_operations():
-        usage = f"{operation.method.upper()} {operation.route}"
-        for item in _effective(spec, operation):
-            if item.component in seen:
-                continue
-            if item.component is not None:
-                seen.add(item.component)
-            found.append(QueryParameter(_name(item), usage, item.fields))
-    return found
 
 
 def _effective(spec: CheckInput, operation: Operation) -> list[_Effective]:
