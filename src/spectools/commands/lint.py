@@ -14,7 +14,7 @@ _DESCRIPTION: Final = (
     "specs and Stainless pairs that spectools.yaml lists. Exits non-zero on any "
     "finding."
 )
-_CONFIG: Final = Path("spectools.yaml")
+_CONFIG: Final = "spectools.yaml"
 
 
 def add_lint_commands(
@@ -56,7 +56,7 @@ def _run_lint(args: argparse.Namespace) -> None:
     elif args.stainless:
         raise SystemExit("--stainless needs the spec files it pairs with")
     else:
-        findings = run_lint_config(_CONFIG)
+        findings = run_lint_config(Path(_CONFIG))
     for finding in findings:
         write_line(str(finding))
     if findings:
