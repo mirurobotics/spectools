@@ -11,7 +11,19 @@ def _breaks_every_rule() -> dict[str, object]:
     return {
         "paths": {
             "/devices": {"post": {"summary": "Create a device", "requestBody": {}}},
-            "/items": {"get": {"x-scopes": ["items:read"]}},
+            "/items": {
+                "get": {
+                    "x-scopes": ["items:read"],
+                    "parameters": [
+                        {"name": "q", "in": "query"},
+                        {
+                            "name": "item_list_expansions",
+                            "in": "query",
+                            "example": "total_count",
+                        },
+                    ],
+                },
+            },
         },
         "components": {
             "schemas": {

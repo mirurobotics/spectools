@@ -12,6 +12,8 @@ from spectools.services.lint.analysis.analysis import (
     description_text,
     enum_strings,
     is_sentence,
+    parameter_component,
+    schema_component,
 )
 
 
@@ -49,6 +51,10 @@ def test_response_label_names_webhook() -> None:
     assert operation.response_label("2XX") == (
         "Response 2XX on webhook deploy (operationId=deploy)"
     )
+
+
+def test_operation_endpoint_names_method_and_route() -> None:
+    assert Operation("/devices", "get", {}, []).endpoint() == "GET /devices"
 
 
 def test_expansions_split_resource_and_list() -> None:
@@ -210,6 +216,35 @@ def test_description_text_strips_strings_only(
 )
 def test_is_sentence_needs_capital_and_period(text: str, expected: bool) -> None:
     assert is_sentence(text) is expected
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        ({"$ref": "#/components/parameters/limit"}, "limit"),
+        ({"$ref": "#/components/parameters"}, None),
+        ({"$ref": "#/components/schemas/Limit"}, None),
+        ({"name": "limit"}, None),
+    ],
+)
+def test_parameter_component_names_parameters_only(
+    node: object, expected: object
+) -> None:
+    assert parameter_component(node) == expected
+
+
+@pytest.mark.parametrize(
+    ("schema", "expected"),
+    [
+        ({"$ref": "#/components/schemas/Kind"}, "Kind"),
+        ({"items": {"$ref": "#/components/schemas/Kind"}}, "Kind"),
+        ({"$ref": "x.yaml#/K", "items": {"$ref": "#/components/schemas/A"}}, None),
+        ({"$ref": "#/components/parameters/Kind"}, None),
+        ("bad", None),
+    ],
+)
+def test_schema_component_reads_ref_or_items(schema: object, expected: object) -> None:
+    assert schema_component({"schema": schema}) == expected
 
 
 @pytest.mark.parametrize(

@@ -26,6 +26,8 @@ class Rule(StrEnum):
     BODYREQUIRED = "MIRU015_REQUEST_BODY_REQUIRED"
     SCOPESREQUIRED = "MIRU016_X_SCOPES_REQUIRED"
     SCOPESFORMAT = "MIRU017_X_SCOPES_FORMAT"
+    QUERYEXAMPLE = "MIRU020_QUERY_PARAMETER_EXAMPLE_REQUIRED"
+    TOTALCOUNTEXAMPLE = "MIRU021_LIST_EXPANSION_TOTAL_COUNT_EXAMPLE"
     DESCLEN = "MIRU026_DESCRIPTION_LENGTH"
 
 
@@ -69,7 +71,11 @@ class Operation:
         op_id = self.fields.get("operationId", "<unnamed>")
         if self.is_webhook:
             return f"{self.route} (operationId={op_id})"
-        return f"{self.method.upper()} {self.route} (operationId={op_id})"
+        return f"{self.endpoint()} (operationId={op_id})"
+
+    def endpoint(self) -> str:
+        """Name the operation by method and route."""
+        return f"{self.method.upper()} {self.route}"
 
     def parameters(self) -> list[object]:
         """Return the path item's shared parameters, then the operation's own."""
@@ -222,6 +228,23 @@ def _operations(items: object, *, is_webhook: bool) -> list[Operation]:
             for method, fields in _methods(item)
         )
     return operations
+
+
+def parameter_component(node: object) -> str | None:
+    """Return the component parameter a node's $ref names, if it names one."""
+    return _named_component(node, "parameters")
+
+
+def schema_component(parameter: object) -> str | None:
+    """Return the component schema a parameter's schema, or its items, names."""
+    schema = as_mapping(as_mapping(parameter).get("schema"))
+    node = schema if isinstance(schema.get("$ref"), str) else schema.get("items")
+    return _named_component(node, "schemas")
+
+
+def _named_component(node: object, section: str) -> str | None:
+    target = component_ref(node)
+    return target[1] if target and target[0] == section and target[1] else None
 
 
 def component_ref(node: object) -> tuple[str, str] | None:
