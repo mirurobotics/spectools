@@ -128,7 +128,8 @@ def _descriptions() -> dict[Rule, str]:
         ),
         Rule.STAINLESSROUTES: (
             "With a Stainless config, every route it lists must be a path operation, "
-            "and every path operation must be listed unless skipped."
+            "and every path operation must be listed. A route marked skip: true "
+            "need not be in the spec."
         ),
         Rule.OBJECTEXAMPLE: (
             "Every object schema a successful path response reaches must set an "

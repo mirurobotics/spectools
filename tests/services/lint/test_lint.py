@@ -60,7 +60,7 @@ def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
     text = "paths:\n  /devices:\n    get:\n      description: List devices.\n"
     spec = _write(in_tmp / "spec.yaml", text)
     config = _write(in_tmp / "cli.yml", "resources: {}\n")
-    assert run_lint([spec], {spec: config}) == [
+    assert run_lint([spec], [(Path("./spec.yaml"), config)]) == [
         Finding(
             Rule.STAINLESSROUTES,
             "spec.yaml",
@@ -69,12 +69,37 @@ def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
     ]
 
 
-def test_run_lint_reports_missing_stainless_config(in_tmp: Path) -> None:
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (None, "File does not exist."),
+        ("- get /devices\n", "Stainless config must be a mapping."),
+    ],
+)
+def test_run_lint_reports_broken_stainless_config(
+    in_tmp: Path, text: str | None, message: str
+) -> None:
     spec = _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
-    findings = run_lint([spec], {spec: in_tmp / "missing.yml"})
+    config = in_tmp / "cli.yml"
+    if text is not None:
+        _write(config, text)
+    findings = run_lint([spec], [(spec, config)])
     assert [(finding.rule, finding.path) for finding in findings] == [
-        (Rule.INVALIDINPUT, "missing.yml"),
+        (Rule.INVALIDINPUT, "cli.yml"),
         (Rule.VARNAMEPARITY, "spec.yaml"),
+    ]
+    assert findings[0].message == message
+
+
+def test_run_lint_reports_unmatched_stainless_specs(in_tmp: Path) -> None:
+    spec = _write(in_tmp / "spec.yaml", "")
+    config = _write(in_tmp / "cli.yml", "")
+    pairs = [(spec, config), (Path("spec.yaml"), config), (Path("b.yaml"), config)]
+    assert run_lint([spec], pairs) == [
+        Finding(
+            Rule.INVALIDINPUT, "b.yaml", "Has a Stainless config but isn't linted."
+        ),
+        Finding(Rule.INVALIDINPUT, "spec.yaml", "Has more than one Stainless config."),
     ]
 
 

@@ -7,16 +7,38 @@ from spectools.services.lint.rules import run_checks
 
 
 def run_lint(
-    files: list[Path], stainless: dict[Path, Path] | None = None
+    files: list[Path], stainless: list[tuple[Path, Path]] | None = None
 ) -> list[Finding]:
     """Lint each spec file, with its Stainless config if given, and sort findings."""
-    configs = {spec.resolve(): config for spec, config in (stainless or {}).items()}
+    configs, problems = _pair_configs(files, stainless or [])
     findings = {
-        finding
-        for file in files
-        for finding in _lint_file(file, configs.get(file.resolve()))
+        *problems,
+        *(
+            finding
+            for file in files
+            for finding in _lint_file(file, configs.get(file.resolve()))
+        ),
     }
     return sorted(findings, key=Finding.sort_key)
+
+
+def _pair_configs(
+    files: list[Path], stainless: list[tuple[Path, Path]]
+) -> tuple[dict[Path, Path], list[Finding]]:
+    linted = {file.resolve() for file in files}
+    configs: dict[Path, Path] = {}
+    problems: list[Finding] = []
+    for spec, config in stainless:
+        key = spec.resolve()
+        if key not in linted:
+            message = "Has a Stainless config but isn't linted."
+        elif key in configs:
+            message = "Has more than one Stainless config."
+        else:
+            configs[key] = config
+            continue
+        problems.append(Finding(Rule.INVALIDINPUT, _display_path(spec), message))
+    return configs, problems
 
 
 def _lint_file(file: Path, config: Path | None) -> list[Finding]:
@@ -25,9 +47,17 @@ def _lint_file(file: Path, config: Path | None) -> list[Finding]:
         return problems
     stainless: object = None
     if config is not None:
-        stainless, problems = _load(config)
+        stainless, problems = _load_config(config)
     spec = CheckInput(_display_path(file), document, stainless)
     return [*problems, *run_checks(spec)]
+
+
+def _load_config(config: Path) -> tuple[object, list[Finding]]:
+    stainless, problems = _load(config)
+    if problems or isinstance(stainless, dict):
+        return stainless, problems
+    message = "Stainless config must be a mapping."
+    return None, [Finding(Rule.INVALIDINPUT, _display_path(config), message)]
 
 
 def _load(file: Path) -> tuple[object, list[Finding]]:

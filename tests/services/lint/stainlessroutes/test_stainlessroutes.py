@@ -27,7 +27,10 @@ def test_check_walks_subresources_and_skips() -> None:
     subresources: dict[str, object] = {
         "config": {"methods": {"create": "post /devices"}},
     }
-    methods = {"list": {"endpoint": "get /devices", "skip": True}}
+    methods = {
+        "list": {"endpoint": "get /devices", "skip": True},
+        "purge": {"endpoint": "delete /devices", "skip": True},
+    }
     devices = {"methods": methods, "subresources": subresources}
     subresources["self"] = devices
     assert _messages({"resources": {"devices": devices}}) == []

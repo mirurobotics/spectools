@@ -21,7 +21,12 @@ def add_lint_commands(
     lint = commands.add_parser(
         "lint", help="Lint OpenAPI specs", description=_DESCRIPTION
     )
-    lint.add_argument("files", nargs="+", type=Path, help="OpenAPI spec files to lint")
+    lint.add_argument(
+        "files",
+        nargs="+",
+        type=Path,
+        help="OpenAPI spec files to lint, listed before any --stainless",
+    )
     lint.add_argument(
         "--stainless",
         action="append",
@@ -43,12 +48,7 @@ def _stainless_pair(text: str) -> tuple[Path, Path]:
 
 
 def _run_lint(args: argparse.Namespace) -> None:
-    stainless: dict[Path, Path] = dict(args.stainless)
-    linted = {file.resolve() for file in args.files}
-    unknown = [spec for spec in stainless if spec.resolve() not in linted]
-    if unknown:
-        raise SystemExit(f"--stainless names a spec that isn't linted: {unknown[0]}")
-    findings = run_lint(args.files, stainless)
+    findings = run_lint(args.files, args.stainless)
     for finding in findings:
         write_line(str(finding))
     if findings:

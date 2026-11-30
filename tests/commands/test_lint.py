@@ -46,14 +46,6 @@ def test_lint_reads_stainless_pairs(
     assert "MIRU018_STAINLESS_ROUTE_PARITY" in capsys.readouterr().out
 
 
-def test_lint_rejects_stainless_spec_not_linted(tmp_path: Path) -> None:
-    spec = tmp_path / "spec.yaml"
-    with pytest.raises(SystemExit) as excinfo:
-        run(["lint", str(spec), "--stainless", "other.yaml=cli.yml"])
-    message = "--stainless names a spec that isn't linted: other.yaml"
-    assert excinfo.value.code == message
-
-
 @pytest.mark.parametrize("pair", ["spec.yaml", "=cli.yml", "spec.yaml="])
 def test_lint_rejects_malformed_stainless_pair(pair: str) -> None:
     with pytest.raises(SystemExit) as excinfo:
