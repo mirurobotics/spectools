@@ -11,8 +11,8 @@ from spectools.services.output.output import write_line
 _DESCRIPTION: Final = (
     "Check OpenAPI specs against Miru's API conventions, the ones generic "
     "OpenAPI linters such as Redocly don't cover. Without spec files, lints the "
-    "specs and Stainless pairs that spectools.yaml lists. Exits non-zero on any "
-    "finding."
+    "APIs that the Redocly config named in spectools.yaml lists, with the "
+    "Stainless pairs it gives. Exits non-zero on any finding."
 )
 _CONFIG: Final = "spectools.yaml"
 

@@ -51,7 +51,10 @@ def test_lint_reads_config_without_files(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "spec.yaml").write_text(_UNEQUAL, encoding="utf-8")
-    (tmp_path / "spectools.yaml").write_text("specs: [spec.yaml]\n", encoding="utf-8")
+    redocly = "apis:\n  main:\n    root: spec.yaml\n"
+    (tmp_path / "redocly.yaml").write_text(redocly, encoding="utf-8")
+    config = "redocly: redocly.yaml\n"
+    (tmp_path / "spectools.yaml").write_text(config, encoding="utf-8")
     with pytest.raises(SystemExit) as excinfo:
         run(["lint"])
     assert excinfo.value.code == "1 finding(s)"

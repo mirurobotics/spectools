@@ -8,7 +8,7 @@ from spectools.services.lint.rules import run_checks
 
 
 def run_lint_config(config: Path) -> list[Finding]:
-    """Lint the specs a spectools config lists, with their Stainless configs."""
+    """Lint the APIs a spectools config's Redocly config lists, with Stainless pairs."""
     specs, stainless, problems = _read_config(config)
     if problems:
         return problems
@@ -22,31 +22,21 @@ def _read_config(
     if problems:
         return [], [], problems
     fields: dict[object, object] = document if isinstance(document, dict) else {}
-    patterns, pairs = fields.get("specs"), fields.get("stainless", {})
-    if not _is_glob_list(patterns):
-        message = "specs must be a non-empty list of relative globs."
+    redocly, pairs = fields.get("redocly"), fields.get("stainless", {})
+    if not _is_relative_path(redocly):
+        message = "redocly must be the relative path of a Redocly config."
         return [], [], [_config_problem(config, message)]
     if not _is_path_map(pairs):
         message = "stainless must map each spec to its Stainless config."
         return [], [], [_config_problem(config, message)]
     base = config.parent
-    specs, problems = _find_specs(config, patterns)
+    specs, problems = _read_api_roots(base / redocly)
     stainless = [(base / spec, base / path) for spec, path in pairs.items()]
     return specs, stainless, problems
 
 
-def _is_glob_list(value: object) -> TypeGuard[list[str]]:
-    return (
-        isinstance(value, list)
-        and bool(value)
-        and all(_is_relative_glob(pattern) for pattern in value)
-    )
-
-
-def _is_relative_glob(pattern: object) -> bool:
-    return (
-        isinstance(pattern, str) and bool(pattern) and not Path(pattern).is_absolute()
-    )
+def _is_relative_path(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
 
 
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
@@ -55,25 +45,26 @@ def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
     )
 
 
-def _find_specs(config: Path, patterns: list[str]) -> tuple[list[Path], list[Finding]]:
-    specs: list[Path] = []
-    problems: list[Finding] = []
-    for pattern in patterns:
-        matches, problem = _glob_specs(config.parent, pattern)
-        if problem is not None:
-            problems.append(_config_problem(config, problem))
-        specs.extend(matches)
-    return specs, problems
+def _read_api_roots(redocly: Path) -> tuple[list[Path], list[Finding]]:
+    document, problems = _load(redocly)
+    if problems:
+        return [], problems
+    roots = _api_roots(document)
+    if not _is_path_list(roots):
+        message = "apis must give each API a relative root spec."
+        return [], [_config_problem(redocly, message)]
+    return [redocly.parent / root for root in roots], []
 
 
-def _glob_specs(base: Path, pattern: str) -> tuple[list[Path], str | None]:
-    try:
-        matches = sorted(path for path in base.glob(pattern) if path.is_file())
-    except ValueError as err:
-        return [], f"Invalid spec glob {pattern!r}: {err}"
-    if not matches:
-        return [], f"No spec matches {pattern!r}."
-    return matches, None
+def _api_roots(document: object) -> list[object]:
+    apis = document.get("apis") if isinstance(document, dict) else None
+    if not isinstance(apis, dict):
+        return []
+    return [api.get("root") if isinstance(api, dict) else None for api in apis.values()]
+
+
+def _is_path_list(values: list[object]) -> TypeGuard[list[str]]:
+    return bool(values) and all(_is_relative_path(value) for value in values)
 
 
 def _config_problem(config: Path, message: str) -> Finding:
