@@ -28,13 +28,14 @@ def check(spec: CheckInput) -> list[Finding]:
 def _expanded_arrays(
     spec: CheckInput, name: str
 ) -> list[tuple[str, dict[object, object]]]:
-    schemas = spec.components("schemas")
-    properties = _properties(spec, schemas.get(name))
-    values = [
-        *enum_strings(schemas.get(f"{name}Expansion")),
-        *enum_strings(schemas.get(f"{name}ListExpansion")),
-    ]
-    expanded = dict.fromkeys(value for value in values if value != TOTAL_COUNT)
+    properties = _properties(spec, spec.components("schemas").get(name))
+    expanded = dict.fromkeys(
+        value
+        for expansion in spec.expansions()
+        if expansion.resource == name
+        for value in enum_strings(expansion.schema)
+        if value != TOTAL_COUNT
+    )
     return [
         (value, properties[value])
         for value in expanded
