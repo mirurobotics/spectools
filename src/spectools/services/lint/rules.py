@@ -1,12 +1,14 @@
 from collections.abc import Callable
 
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
+from spectools.services.lint.arrayexample import arrayexample
 from spectools.services.lint.bodyrequired import bodyrequired
 from spectools.services.lint.descformat import descformat
 from spectools.services.lint.desclen import desclen
 from spectools.services.lint.descrequired import descrequired
 from spectools.services.lint.expansionparity import expansionparity
 from spectools.services.lint.expansionprops import expansionprops
+from spectools.services.lint.objectexample import objectexample
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
@@ -45,8 +47,10 @@ def _checks() -> dict[Rule, Check]:
         Rule.BODYREQUIRED: bodyrequired.check,
         Rule.SCOPESREQUIRED: scopesrequired.check,
         Rule.SCOPESFORMAT: scopesformat.check,
+        Rule.OBJECTEXAMPLE: objectexample.check,
         Rule.QUERYEXAMPLE: queryexample.check,
         Rule.TOTALCOUNTEXAMPLE: totalcountexample.check,
+        Rule.ARRAYEXAMPLE: arrayexample.check,
         Rule.DESCLEN: desclen.check,
     }
 
@@ -114,12 +118,22 @@ def _descriptions() -> dict[Rule, str]:
             "Each x-scopes entry needs a string slug and a boolean required, plus a "
             "capitalized condition ending in a period exactly when required is false."
         ),
+        Rule.OBJECTEXAMPLE: (
+            "Every object schema a successful path response reaches must set an "
+            "example, unless it is a Base*, *Request or *List schema or sets "
+            "x-miru-example-exempt: true."
+        ),
         Rule.QUERYEXAMPLE: (
             "Every query parameter a path operation uses must set example or "
             "schema.example, unless it sets x-miru-example-exempt: true."
         ),
         Rule.TOTALCOUNTEXAMPLE: (
             "A list expansion query parameter's example must not use total_count."
+        ),
+        Rule.ARRAYEXAMPLE: (
+            "In each schema a successful path response reaches, the array "
+            "properties its *Expansion or *ListExpansion enum names must set an "
+            "example."
         ),
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }

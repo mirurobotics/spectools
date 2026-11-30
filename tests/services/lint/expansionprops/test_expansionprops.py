@@ -45,6 +45,17 @@ def test_check_skips_resources_without_properties() -> None:
     assert _messages(schemas) == []
 
 
+def test_check_follows_alias_schemas() -> None:
+    schemas: dict[str, object] = {
+        "Item": {"$ref": "#/components/schemas/BaseItem"},
+        "BaseItem": {"properties": {"owner": {}}},
+        "ItemExpansion": {"enum": ["owner", "tags"]},
+    }
+    assert _messages(schemas) == [
+        "ItemExpansion has values that are not properties of Item: ['tags']"
+    ]
+
+
 def _messages(schemas: object) -> list[str]:
     document = {"components": {"schemas": schemas}}
     findings = expansionprops.check(CheckInput("spec.yaml", document))
