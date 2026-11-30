@@ -68,6 +68,10 @@ def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
             "stainless:\n  main: cli.yml\n  cli: cli.yml\n",
             "stainless names APIs the Redocly config doesn't list: cli.",
         ),
+        (
+            'stainless:\n  "": cli.yml\n',
+            "stainless names APIs the Redocly config doesn't list: .",
+        ),
     ],
 )
 def test_run_lint_repo_rejects_bad_pairs(in_tmp: Path, text: str, message: str) -> None:

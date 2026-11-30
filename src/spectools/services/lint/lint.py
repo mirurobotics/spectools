@@ -54,9 +54,10 @@ def _read_stainless(
     if not _is_path_map(pairs):
         message = "stainless must map each API to its Stainless config."
         return [], [_config_problem(config, message)]
-    unknown = ", ".join(sorted(set(pairs) - set(apis)))
+    unknown = sorted(set(pairs) - set(apis))
     if unknown:
-        message = f"stainless names APIs the Redocly config doesn't list: {unknown}."
+        names = ", ".join(unknown)
+        message = f"stainless names APIs the Redocly config doesn't list: {names}."
         return [], [_config_problem(config, message)]
     base = config.parent
     return [(apis[name], base / path) for name, path in pairs.items()], []
