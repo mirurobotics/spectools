@@ -32,6 +32,27 @@ def test_lint_passes_clean_spec(
     assert capsys.readouterr().out == ""
 
 
+def test_lint_reads_stainless_pairs(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(_CLEAN, encoding="utf-8")
+    config = tmp_path / "cli.yml"
+    routes = "resources:\n  items:\n    methods:\n      list: get /a\n"
+    config.write_text(routes, encoding="utf-8")
+    with pytest.raises(SystemExit) as excinfo:
+        run(["lint", str(spec), "--stainless", f"{spec}={config}"])
+    assert excinfo.value.code == "1 finding(s)"
+    assert "MIRU018_STAINLESS_ROUTE_PARITY" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("pair", ["spec.yaml", "=cli.yml", "spec.yaml="])
+def test_lint_rejects_malformed_stainless_pair(pair: str) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        run(["lint", "spec.yaml", "--stainless", pair])
+    assert excinfo.value.code == 2
+
+
 def test_rules_prints_every_rule(capsys: pytest.CaptureFixture[str]) -> None:
     run(["rules"])
     out = capsys.readouterr().out

@@ -18,6 +18,8 @@ from spectools.services.lint.requestsuffix import requestsuffix
 from spectools.services.lint.scopesformat import scopesformat
 from spectools.services.lint.scopesrequired import scopesrequired
 from spectools.services.lint.searchparity import searchparity
+from spectools.services.lint.stainlessevents import stainlessevents
+from spectools.services.lint.stainlessroutes import stainlessroutes
 from spectools.services.lint.summarylen import summarylen
 from spectools.services.lint.totalcountexample import totalcountexample
 from spectools.services.lint.varnameparity import varnameparity
@@ -49,12 +51,14 @@ def _checks() -> dict[Rule, Check]:
         Rule.BODYREQUIRED: bodyrequired.check,
         Rule.SCOPESREQUIRED: scopesrequired.check,
         Rule.SCOPESFORMAT: scopesformat.check,
+        Rule.STAINLESSROUTES: stainlessroutes.check,
         Rule.OBJECTEXAMPLE: objectexample.check,
         Rule.QUERYEXAMPLE: queryexample.check,
         Rule.TOTALCOUNTEXAMPLE: totalcountexample.check,
         Rule.ARRAYEXAMPLE: arrayexample.check,
         Rule.REQUESTSUFFIX: requestsuffix.check,
         Rule.EVENTSUMMARY: eventsummary.check,
+        Rule.STAINLESSEVENTS: stainlessevents.check,
         Rule.DESCLEN: desclen.check,
     }
 
@@ -122,6 +126,11 @@ def _descriptions() -> dict[Rule, str]:
             "Each x-scopes entry needs a string slug and a boolean required, plus a "
             "capitalized condition ending in a period exactly when required is false."
         ),
+        Rule.STAINLESSROUTES: (
+            "With a Stainless config, every route it lists must be a path operation, "
+            "and every path operation must be listed. A route marked skip: true "
+            "need not be in the spec."
+        ),
         Rule.OBJECTEXAMPLE: (
             "Every object schema a successful path response reaches must set an "
             "example, unless it is a Base*, *Request or *List schema or sets "
@@ -146,6 +155,10 @@ def _descriptions() -> dict[Rule, str]:
         Rule.EVENTSUMMARY: (
             "Every *Event schema, other than Event itself, must have a non-empty "
             "x-summary."
+        ),
+        Rule.STAINLESSEVENTS: (
+            "With a Stainless config that has an events resource, its event models "
+            "and the spec's *Event schemas must match."
         ),
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }

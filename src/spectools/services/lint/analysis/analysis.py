@@ -26,12 +26,14 @@ class Rule(StrEnum):
     BODYREQUIRED = "MIRU015_REQUEST_BODY_REQUIRED"
     SCOPESREQUIRED = "MIRU016_X_SCOPES_REQUIRED"
     SCOPESFORMAT = "MIRU017_X_SCOPES_FORMAT"
+    STAINLESSROUTES = "MIRU018_STAINLESS_ROUTE_PARITY"
     OBJECTEXAMPLE = "MIRU019_SCHEMA_OBJECT_EXAMPLE_REQUIRED"
     QUERYEXAMPLE = "MIRU020_QUERY_PARAMETER_EXAMPLE_REQUIRED"
     TOTALCOUNTEXAMPLE = "MIRU021_LIST_EXPANSION_TOTAL_COUNT_EXAMPLE"
     ARRAYEXAMPLE = "MIRU022_EXPANDED_ARRAY_PROPERTY_EXAMPLE_REQUIRED"
     REQUESTSUFFIX = "MIRU023_REQUEST_SCHEMA_NAME_SUFFIX"
     EVENTSUMMARY = "MIRU024_EVENT_SCHEMA_X_SUMMARY_REQUIRED"
+    STAINLESSEVENTS = "MIRU025_STAINLESS_EVENT_MODEL_PARITY"
     DESCLEN = "MIRU026_DESCRIPTION_LENGTH"
 
 
@@ -132,10 +134,11 @@ class Expansion:
 
 @dataclass(frozen=True)
 class CheckInput:
-    """One parsed spec for the rule checks."""
+    """One parsed spec, and its parsed Stainless config if it has one."""
 
     path: str
     document: object
+    stainless: dict[object, object] | None = None
 
     def documentable(self) -> list[Documentable]:
         """Return operations, responses, schema properties and parameters."""

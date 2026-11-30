@@ -3,7 +3,13 @@ from spectools.services.lint.rules import describe_rules, run_checks
 
 
 def test_run_checks_runs_every_rule() -> None:
-    findings = run_checks(CheckInput("spec.yaml", _breaks_every_rule()))
+    stainless: dict[object, object] = {
+        "resources": {
+            "items": {"methods": {"list": "get /missing"}},
+            "events": {"models": {"gone": "#/components/schemas/GoneEvent"}},
+        },
+    }
+    findings = run_checks(CheckInput("spec.yaml", _breaks_every_rule(), stainless))
     assert {finding.rule for finding in findings} == set(Rule) - {Rule.INVALIDINPUT}
 
 
