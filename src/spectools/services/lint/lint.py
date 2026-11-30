@@ -35,10 +35,6 @@ def _read_config(
     return specs, stainless, problems
 
 
-def _is_relative_path(value: object) -> TypeGuard[str]:
-    return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
-
-
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
     return isinstance(value, dict) and all(
         isinstance(spec, str) and isinstance(path, str) for spec, path in value.items()
@@ -65,6 +61,10 @@ def _api_roots(document: object) -> list[object]:
 
 def _is_path_list(values: list[object]) -> TypeGuard[list[str]]:
     return bool(values) and all(_is_relative_path(value) for value in values)
+
+
+def _is_relative_path(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
 
 
 def _config_problem(config: Path, message: str) -> Finding:
