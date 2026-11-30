@@ -100,13 +100,16 @@ def test_run_lint_reports_unmatched_stainless_specs(in_tmp: Path) -> None:
     second = _write(in_tmp / "second.yml", "resources: {}\n")
     pairs = [(spec, first), (Path("spec.yaml"), second), (Path("b.yaml"), first)]
     findings = run_lint([spec], pairs)
-    assert [finding.message for finding in findings] == [
-        "Has a Stainless config but isn't linted.",
-        "Has more than one Stainless config.",
+    assert findings[:2] == [
+        Finding(
+            Rule.INVALIDINPUT, "b.yaml", "Has a Stainless config but isn't linted."
+        ),
+        Finding(Rule.INVALIDINPUT, "spec.yaml", "Has more than one Stainless config."),
+    ]
+    assert [finding.message for finding in findings[2:]] == [
         "Route delete /devices is in Stainless config but not in OpenAPI spec",
         "Route get /devices is in OpenAPI spec but not in Stainless config",
     ]
-    assert findings[0].path == "b.yaml"
 
 
 def _write(path: Path, text: str) -> Path:
