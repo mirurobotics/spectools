@@ -55,4 +55,4 @@ def _summary(
     components = {"parameters": parameters}
     document = {"paths": paths, "components": components, **(extra or {})}
     found = query_parameters(CheckInput("spec.yaml", document))
-    return [(item.name, item.usage) for item in found]
+    return [(item.label, item.usage) for item in found]

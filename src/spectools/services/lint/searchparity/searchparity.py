@@ -7,9 +7,10 @@ from spectools.services.lint.analysis.analysis import (
     Finding,
     Operation,
     Rule,
-    as_mapping,
     component_ref,
     enum_strings,
+    parameter_component,
+    schema_ref_node,
 )
 
 _CONTEXT_SUFFIXES: Final = ("_order_bys", "_list_expansions", "_expansions")
@@ -61,17 +62,12 @@ def _usage(operation: Operation) -> str:
         if seg and not (seg.startswith("{") and seg.endswith("}"))
     ]
     resource = segments[0] if segments else "<unknown>"
-    endpoint = f"{operation.method.upper()} {operation.route}"
-    return f"resource={resource} endpoint={endpoint}{suffix}"
+    return f"resource={resource} endpoint={operation.endpoint()}{suffix}"
 
 
 def _parameter_refs(nodes: list[object]) -> set[str]:
-    targets = [component_ref(node) for node in nodes]
-    return {
-        target[1]
-        for target in targets
-        if target is not None and target[0] == "parameters" and target[1]
-    }
+    components = [parameter_component(node) for node in nodes]
+    return {name for name in components if name is not None}
 
 
 def _search_suffixes(spec: CheckInput) -> dict[str, set[str]]:
@@ -127,9 +123,7 @@ def _split_search(name: str) -> tuple[str, str] | None:
 
 
 def _search_schema(spec: CheckInput, parameter: object) -> str:
-    schema = as_mapping(as_mapping(parameter).get("schema"))
-    node = schema if isinstance(schema.get("$ref"), str) else schema.get("items")
-    target = component_ref(node)
+    target = component_ref(schema_ref_node(parameter))
     if target is None or target[0] != "schemas":
         return ""
     base = _strip_suffix(target[1], _CONTEXT_SCHEMA_SUFFIXES)
