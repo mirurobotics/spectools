@@ -3,6 +3,7 @@ import pytest
 from spectools.services.lint.analysis.analysis import CheckInput
 from spectools.services.lint.arrayexample import arrayexample
 
+
 @pytest.mark.parametrize(
     "groups",
     [

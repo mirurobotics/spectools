@@ -92,9 +92,9 @@ def test_components_returns_section_or_empty_map() -> None:
 
 
 def test_schema_parts_walks_refs_and_all_of_in_order() -> None:
-    base = {"properties": {"id": {}}}
+    base: dict[str, object] = {"properties": {"id": {}}}
     entry = {"$ref": "#/components/schemas/Base"}
-    inline = {"properties": {"name": {}}}
+    inline: dict[str, object] = {"properties": {"name": {}}}
     device = {"allOf": [entry, inline, "bad"]}
     schemas = {"Base": base, "Device": device}
     spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
