@@ -4,7 +4,7 @@ from typing import Final
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
-from spectools.services.lint.lint import run_lint
+from spectools.services.lint.lint import run_lint, run_lint_config
 
 _SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
@@ -12,6 +12,8 @@ _SCALAR_VARNAMES: Final = (
     "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
+_GLOBS: Final = "specs must be a non-empty list of relative globs."
+_PAIRS: Final = "stainless must map each spec to its Stainless config."
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"
 )
@@ -22,6 +24,52 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run from a temporary directory, so findings show paths relative to it."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def test_run_lint_config_lints_listed_specs(in_tmp: Path) -> None:
+    (in_tmp / "apis" / "cli").mkdir(parents=True)
+    _write(in_tmp / "apis" / "cli" / "spec.yaml", _LIST_DEVICES)
+    _write(in_tmp / "apis" / "kinds.yaml", _SCALAR_VARNAMES)
+    _write(in_tmp / "cli.yml", "resources: {}\n")
+    config = _write(
+        in_tmp / "spectools.yaml",
+        "specs: [apis/**/*.yaml]\nstainless:\n  apis/cli/spec.yaml: cli.yml\n",
+    )
+    findings = run_lint_config(config)
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.STAINLESSROUTES, "apis/cli/spec.yaml"),
+        (Rule.VARNAMEPARITY, "apis/kinds.yaml"),
+    ]
+
+
+def test_run_lint_config_reports_unmatched_glob(in_tmp: Path) -> None:
+    _write(in_tmp / "spec.yaml", _LIST_DEVICES)
+    config = _write(in_tmp / "spectools.yaml", "specs: [spec.yaml, v2/*.yaml]\n")
+    assert run_lint_config(config) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", "No spec matches 'v2/*.yaml'.")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (None, "File does not exist."),
+        ("- spec.yaml\n", _GLOBS),
+        ("specs: []\n", _GLOBS),
+        ("specs: [/abs/spec.yaml]\n", _GLOBS),
+        ("specs: [spec.yaml]\nstainless: [cli.yml]\n", _PAIRS),
+    ],
+)
+def test_run_lint_config_rejects_bad_config(
+    in_tmp: Path, text: str | None, message: str
+) -> None:
+    _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
+    config = in_tmp / "spectools.yaml"
+    if text is not None:
+        _write(config, text)
+    assert run_lint_config(config) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", message)
+    ]
 
 
 def test_run_lint_reports_missing_file(in_tmp: Path) -> None:

@@ -1,9 +1,73 @@
 from pathlib import Path
+from typing import TypeGuard
 
 import yaml
 
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.rules import run_checks
+
+
+def run_lint_config(config: Path) -> list[Finding]:
+    """Lint the specs a spectools config lists, with their Stainless configs."""
+    specs, stainless, problems = _read_config(config)
+    if problems:
+        return problems
+    return run_lint(specs, stainless)
+
+
+def _read_config(
+    config: Path,
+) -> tuple[list[Path], list[tuple[Path, Path]], list[Finding]]:
+    document, problems = _load(config)
+    if problems:
+        return [], [], problems
+    fields: dict[object, object] = document if isinstance(document, dict) else {}
+    patterns, pairs = fields.get("specs"), fields.get("stainless", {})
+    if not _is_glob_list(patterns):
+        message = "specs must be a non-empty list of relative globs."
+        return [], [], [_config_problem(config, message)]
+    if not _is_path_map(pairs):
+        message = "stainless must map each spec to its Stainless config."
+        return [], [], [_config_problem(config, message)]
+    base = config.parent
+    specs, problems = _find_specs(config, patterns)
+    stainless = [(base / spec, base / path) for spec, path in pairs.items()]
+    return specs, stainless, problems
+
+
+def _is_glob_list(value: object) -> TypeGuard[list[str]]:
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(_is_relative_glob(pattern) for pattern in value)
+    )
+
+
+def _is_relative_glob(pattern: object) -> bool:
+    return (
+        isinstance(pattern, str) and bool(pattern) and not Path(pattern).is_absolute()
+    )
+
+
+def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
+    return isinstance(value, dict) and all(
+        isinstance(spec, str) and isinstance(path, str) for spec, path in value.items()
+    )
+
+
+def _find_specs(config: Path, patterns: list[str]) -> tuple[list[Path], list[Finding]]:
+    specs: list[Path] = []
+    problems: list[Finding] = []
+    for pattern in patterns:
+        matches = sorted(path for path in config.parent.glob(pattern) if path.is_file())
+        if not matches:
+            problems.append(_config_problem(config, f"No spec matches {pattern!r}."))
+        specs.extend(matches)
+    return specs, problems
+
+
+def _config_problem(config: Path, message: str) -> Finding:
+    return Finding(Rule.INVALIDINPUT, _display_path(config), message)
 
 
 def run_lint(

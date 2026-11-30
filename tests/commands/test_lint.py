@@ -46,6 +46,24 @@ def test_lint_reads_stainless_pairs(
     assert "MIRU018_STAINLESS_ROUTE_PARITY" in capsys.readouterr().out
 
 
+def test_lint_reads_config_without_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "spec.yaml").write_text(_UNEQUAL, encoding="utf-8")
+    (tmp_path / "spectools.yaml").write_text("specs: [spec.yaml]\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as excinfo:
+        run(["lint"])
+    assert excinfo.value.code == "1 finding(s)"
+    assert "MIRU006_ENUM_VARNAME_PARITY" in capsys.readouterr().out
+
+
+def test_lint_rejects_stainless_without_files() -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        run(["lint", "--stainless", "spec.yaml=cli.yml"])
+    assert excinfo.value.code == "--stainless needs the spec files it pairs with"
+
+
 @pytest.mark.parametrize("pair", ["spec.yaml", "=cli.yml", "spec.yaml="])
 def test_lint_rejects_malformed_stainless_pair(pair: str) -> None:
     with pytest.raises(SystemExit) as excinfo:
