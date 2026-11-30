@@ -13,6 +13,16 @@ def test_check_reads_either_expansion_enum(enum: str) -> None:
     assert len(_check(schemas)) == 1
 
 
+def test_check_pairs_list_expansions_with_resource() -> None:
+    schemas: dict[str, object] = {
+        "Device": {"properties": {"groups": {"type": "array"}}},
+        "DeviceList": {"properties": {"groups": {"type": "array"}}},
+        "DeviceListExpansion": {"enum": ["groups"]},
+    }
+    assert _check(schemas, "DeviceList") == []
+    assert len(_check(schemas, "Device")) == 1
+
+
 def test_check_skips_unreachable_schemas() -> None:
     schemas: dict[str, object] = {
         "Device": {"properties": {}},
@@ -77,8 +87,8 @@ def _messages(device: object) -> list[str]:
     return [finding.message for finding in _check(schemas)]
 
 
-def _check(schemas: dict[str, object]) -> list[Finding]:
-    responses = {"200": {"$ref": "#/components/schemas/Device"}}
+def _check(schemas: dict[str, object], name: str = "Device") -> list[Finding]:
+    responses = {"200": {"$ref": f"#/components/schemas/{name}"}}
     document = {
         "paths": {"/devices": {"get": {"responses": responses}}},
         "components": {"schemas": schemas},
