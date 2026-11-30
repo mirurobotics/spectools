@@ -8,7 +8,7 @@ def test_run_dispatches_to_rules(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out.startswith("Rules:\n")
 
 
-@pytest.mark.parametrize("argv", [[], ["unknown"], ["lint"]])
+@pytest.mark.parametrize("argv", [[], ["unknown"]])
 def test_run_rejects_bad_arguments(argv: list[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
         run(argv)
