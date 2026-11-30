@@ -10,10 +10,12 @@ from spectools.services.lint.expansionprops import expansionprops
 from spectools.services.lint.orderbydefault import orderbydefault
 from spectools.services.lint.orderbyformat import orderbyformat
 from spectools.services.lint.orderbypairs import orderbypairs
+from spectools.services.lint.queryexample import queryexample
 from spectools.services.lint.scopesformat import scopesformat
 from spectools.services.lint.scopesrequired import scopesrequired
 from spectools.services.lint.searchparity import searchparity
 from spectools.services.lint.summarylen import summarylen
+from spectools.services.lint.totalcountexample import totalcountexample
 from spectools.services.lint.varnameparity import varnameparity
 from spectools.services.lint.varnameprefix import varnameprefix
 from spectools.services.lint.versionheader import versionheader
@@ -43,6 +45,8 @@ def _checks() -> dict[Rule, Check]:
         Rule.BODYREQUIRED: bodyrequired.check,
         Rule.SCOPESREQUIRED: scopesrequired.check,
         Rule.SCOPESFORMAT: scopesformat.check,
+        Rule.QUERYEXAMPLE: queryexample.check,
+        Rule.TOTALCOUNTEXAMPLE: totalcountexample.check,
         Rule.DESCLEN: desclen.check,
     }
 
@@ -109,6 +113,13 @@ def _descriptions() -> dict[Rule, str]:
         Rule.SCOPESFORMAT: (
             "Each x-scopes entry needs a string slug and a boolean required, plus a "
             "capitalized condition ending in a period exactly when required is false."
+        ),
+        Rule.QUERYEXAMPLE: (
+            "Every query parameter a path operation uses must set example or "
+            "schema.example, unless it sets x-miru-example-exempt: true."
+        ),
+        Rule.TOTALCOUNTEXAMPLE: (
+            "A list expansion query parameter's example must not use total_count."
         ),
         Rule.DESCLEN: "Descriptions must be 120 characters or fewer.",
     }
