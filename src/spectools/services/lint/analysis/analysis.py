@@ -26,8 +26,10 @@ class Rule(StrEnum):
     BODYREQUIRED = "MIRU015_REQUEST_BODY_REQUIRED"
     SCOPESREQUIRED = "MIRU016_X_SCOPES_REQUIRED"
     SCOPESFORMAT = "MIRU017_X_SCOPES_FORMAT"
+    OBJECTEXAMPLE = "MIRU019_SCHEMA_OBJECT_EXAMPLE_REQUIRED"
     QUERYEXAMPLE = "MIRU020_QUERY_PARAMETER_EXAMPLE_REQUIRED"
     TOTALCOUNTEXAMPLE = "MIRU021_LIST_EXPANSION_TOTAL_COUNT_EXAMPLE"
+    ARRAYEXAMPLE = "MIRU022_EXPANDED_ARRAY_PROPERTY_EXAMPLE_REQUIRED"
     DESCLEN = "MIRU026_DESCRIPTION_LENGTH"
 
 
@@ -166,6 +168,22 @@ class CheckInput:
         """Return every operation under paths."""
         paths = as_mapping(self.document).get("paths")
         return _operations(paths, is_webhook=False)
+
+    def schema_parts(self, schema: object) -> list[dict[object, object]]:
+        """Return a schema and the schemas its $ref and allOf reach, in order."""
+        parts: list[dict[object, object]] = []
+        seen: set[int] = set()
+        pending = [schema]
+        while pending:
+            node = pending.pop()
+            if not isinstance(node, dict) or id(node) in seen:
+                continue
+            seen.add(id(node))
+            parts.append(node)
+            all_of = node.get("allOf")
+            entries = all_of if isinstance(all_of, list) else []
+            pending.extend(reversed([self.resolve(node), *entries]))
+        return parts
 
     def resolve(self, node: object) -> object:
         """Follow a local components $ref one hop; None if its target is missing."""

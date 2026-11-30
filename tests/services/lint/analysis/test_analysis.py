@@ -91,6 +91,24 @@ def test_components_returns_section_or_empty_map() -> None:
     assert CheckInput("spec.yaml", "not a mapping").components("schemas") == {}
 
 
+def test_schema_parts_walks_refs_and_all_of_in_order() -> None:
+    base = {"properties": {"id": {}}}
+    entry = {"$ref": "#/components/schemas/Base"}
+    inline = {"properties": {"name": {}}}
+    device = {"allOf": [entry, inline, "bad"]}
+    schemas = {"Base": base, "Device": device}
+    spec = CheckInput("spec.yaml", {"components": {"schemas": schemas}})
+    assert spec.schema_parts(device) == [device, entry, base, inline]
+
+
+def test_schema_parts_stops_at_cycles() -> None:
+    entry = {"$ref": "#/components/schemas/Loop"}
+    loop = {"allOf": [entry]}
+    spec = CheckInput("spec.yaml", {"components": {"schemas": {"Loop": loop}}})
+    assert spec.schema_parts(loop) == [loop, entry]
+    assert spec.schema_parts("bad") == []
+
+
 @pytest.mark.parametrize(
     ("node", "expected"),
     [

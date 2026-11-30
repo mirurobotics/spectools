@@ -22,6 +22,7 @@ def _breaks_every_rule() -> dict[str, object]:
                             "example": "total_count",
                         },
                     ],
+                    "responses": {"200": {"$ref": "#/components/schemas/Item"}},
                 },
             },
         },
@@ -31,8 +32,8 @@ def _breaks_every_rule() -> dict[str, object]:
                 "Mode": {"x-enum-varnames": ["MODE_A", "MODE_B", "OTHER"]},
                 "Device": {"description": "x" * 121},
                 "SortOrderBy": {"type": "integer", "enum": ["name:asc", "Bad"]},
-                "Item": {"properties": {"id": {}}},
-                "ItemListExpansion": {"enum": ["owner"]},
+                "Item": {"properties": {"id": {}, "tags": {"type": "array"}}},
+                "ItemListExpansion": {"enum": ["owner", "tags"]},
             },
             "parameters": {
                 "Limit": {"description": "lowercase."},
