@@ -15,7 +15,6 @@ def test_check_reports_events_on_one_side() -> None:
     models = {
         "added": "#/components/schemas/DeviceAddedEvent",
         "gone": "#/components/schemas/DeviceGoneEvent",
-        "envelope": "#/components/schemas/Event",
         "other": "#/components/schemas/Device",
         "bad": 3,
     }
