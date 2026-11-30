@@ -11,54 +11,62 @@ _SPECTOOLS_CONFIG: Final = "spectools.yaml"
 
 
 def run_lint_repo(root: Path) -> list[Finding]:
-    """Lint the APIs the repo's Redocly config lists, with its spectools pairs."""
-    stainless, problems = _read_stainless(root / _SPECTOOLS_CONFIG)
-    specs, api_problems = _read_api_roots(root / _REDOCLY_CONFIG)
-    if problems or api_problems:
-        return [*problems, *api_problems]
-    return run_lint(specs, stainless)
+    """Lint the APIs the repo's Redocly config lists, with its Stainless pairs."""
+    apis, problems = _read_apis(root / _REDOCLY_CONFIG)
+    if problems:
+        return problems
+    stainless, problems = _read_stainless(root / _SPECTOOLS_CONFIG, apis)
+    if problems:
+        return problems
+    return run_lint(list(apis.values()), stainless)
 
 
-def _read_stainless(config: Path) -> tuple[list[tuple[Path, Path]], list[Finding]]:
+def _read_apis(redocly: Path) -> tuple[dict[str, Path], list[Finding]]:
+    document, problems = _load(redocly)
+    if problems:
+        return {}, problems
+    roots = _api_roots(document)
+    if not roots or not _is_path_map(roots):
+        message = "apis must give each API a relative root spec."
+        return {}, [_config_problem(redocly, message)]
+    return {name: redocly.parent / root for name, root in roots.items()}, []
+
+
+def _api_roots(document: object) -> dict[object, object]:
+    apis = document.get("apis") if isinstance(document, dict) else None
+    if not isinstance(apis, dict):
+        return {}
+    return {
+        name: api.get("root") if isinstance(api, dict) else None
+        for name, api in apis.items()
+    }
+
+
+def _read_stainless(
+    config: Path, apis: dict[str, Path]
+) -> tuple[list[tuple[Path, Path]], list[Finding]]:
     if not config.exists():
         return [], []
     document, problems = _load(config)
     if problems:
         return [], problems
-    pairs = document.get("stainless", {}) if isinstance(document, dict) else None
+    pairs = (document.get("stainless") or {}) if isinstance(document, dict) else None
     if not _is_path_map(pairs):
-        message = "stainless must map each spec to its Stainless config."
+        message = "stainless must map each API to its Stainless config."
+        return [], [_config_problem(config, message)]
+    unknown = ", ".join(sorted(set(pairs) - set(apis)))
+    if unknown:
+        message = f"stainless names APIs the Redocly config doesn't list: {unknown}."
         return [], [_config_problem(config, message)]
     base = config.parent
-    return [(base / spec, base / path) for spec, path in pairs.items()], []
+    return [(apis[name], base / path) for name, path in pairs.items()], []
 
 
 def _is_path_map(value: object) -> TypeGuard[dict[str, str]]:
     return isinstance(value, dict) and all(
-        isinstance(spec, str) and isinstance(path, str) for spec, path in value.items()
+        isinstance(name, str) and _is_relative_path(path)
+        for name, path in value.items()
     )
-
-
-def _read_api_roots(redocly: Path) -> tuple[list[Path], list[Finding]]:
-    document, problems = _load(redocly)
-    if problems:
-        return [], problems
-    roots = _api_roots(document)
-    if not _is_path_list(roots):
-        message = "apis must give each API a relative root spec."
-        return [], [_config_problem(redocly, message)]
-    return [redocly.parent / root for root in roots], []
-
-
-def _api_roots(document: object) -> list[object]:
-    apis = document.get("apis") if isinstance(document, dict) else None
-    if not isinstance(apis, dict):
-        return []
-    return [api.get("root") if isinstance(api, dict) else None for api in apis.values()]
-
-
-def _is_path_list(values: list[object]) -> TypeGuard[list[str]]:
-    return bool(values) and all(_is_relative_path(value) for value in values)
 
 
 def _is_relative_path(value: object) -> TypeGuard[str]:

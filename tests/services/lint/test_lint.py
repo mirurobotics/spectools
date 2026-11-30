@@ -13,7 +13,8 @@ _SCALAR_VARNAMES: Final = (
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
 _APIS: Final = "apis must give each API a relative root spec."
-_PAIRS: Final = "stainless must map each spec to its Stainless config."
+_PAIRS: Final = "stainless must map each API to its Stainless config."
+_REDOCLY: Final = "apis:\n  main:\n    root: spec.yaml\n"
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"
 )
@@ -27,37 +28,64 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_run_lint_repo_lints_redocly_apis(in_tmp: Path) -> None:
-    (in_tmp / "apis" / "cli").mkdir(parents=True)
-    _write(in_tmp / "apis" / "cli" / "spec.yaml", _LIST_DEVICES)
-    _write(in_tmp / "apis" / "kinds.yaml", _SCALAR_VARNAMES)
-    _write(in_tmp / "cli.yml", "resources: {}\n")
+    repo = in_tmp / "repo"
+    (repo / "apis" / "cli").mkdir(parents=True)
+    _write(repo / "apis" / "cli" / "spec.yaml", _LIST_DEVICES)
+    _write(repo / "apis" / "kinds.yaml", _SCALAR_VARNAMES)
+    _write(repo / "cli.yml", "resources: {}\n")
     _write(
-        in_tmp / ".redocly.yaml",
+        repo / ".redocly.yaml",
         "apis:\n  cli:\n    root: apis/cli/spec.yaml\n"
         "  kinds:\n    root: apis/kinds.yaml\n",
     )
-    _write(in_tmp / "spectools.yaml", "stainless:\n  apis/cli/spec.yaml: cli.yml\n")
-    findings = run_lint_repo(in_tmp)
+    _write(repo / "spectools.yaml", "stainless:\n  cli: cli.yml\n")
+    findings = run_lint_repo(repo)
     assert [(finding.rule, finding.path) for finding in findings] == [
-        (Rule.STAINLESSROUTES, "apis/cli/spec.yaml"),
-        (Rule.VARNAMEPARITY, "apis/kinds.yaml"),
+        (Rule.STAINLESSROUTES, "repo/apis/cli/spec.yaml"),
+        (Rule.VARNAMEPARITY, "repo/apis/kinds.yaml"),
     ]
 
 
-def test_run_lint_repo_needs_no_spectools_config(in_tmp: Path) -> None:
+@pytest.mark.parametrize("text", [None, "stainless:\n"])
+def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
     _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
-    _write(in_tmp / ".redocly.yaml", "apis:\n  main:\n    root: spec.yaml\n")
+    _write(in_tmp / ".redocly.yaml", _REDOCLY)
+    if text is not None:
+        _write(in_tmp / "spectools.yaml", text)
     assert run_lint_repo(in_tmp) == [
         Finding(Rule.VARNAMEPARITY, "spec.yaml", _BOTH_ARRAYS)
     ]
 
 
-@pytest.mark.parametrize("text", ["- cli.yml\n", "stainless: [cli.yml]\n"])
-def test_run_lint_repo_rejects_bad_pairs(in_tmp: Path, text: str) -> None:
-    _write(in_tmp / ".redocly.yaml", "apis:\n  main:\n    root: spec.yaml\n")
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("- cli.yml\n", _PAIRS),
+        ("stainless: [cli.yml]\n", _PAIRS),
+        ("stainless:\n  main: 3\n", _PAIRS),
+        ("stainless:\n  main: /abs/cli.yml\n", _PAIRS),
+        (
+            "stainless:\n  main: cli.yml\n  cli: cli.yml\n",
+            "stainless names APIs the Redocly config doesn't list: cli.",
+        ),
+    ],
+)
+def test_run_lint_repo_rejects_bad_pairs(
+    in_tmp: Path, text: str, message: str
+) -> None:
+    _write(in_tmp / ".redocly.yaml", _REDOCLY)
     _write(in_tmp / "spectools.yaml", text)
     assert run_lint_repo(in_tmp) == [
-        Finding(Rule.INVALIDINPUT, "spectools.yaml", _PAIRS)
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", message)
+    ]
+
+
+def test_run_lint_repo_reports_unparsable_pairs(in_tmp: Path) -> None:
+    _write(in_tmp / ".redocly.yaml", _REDOCLY)
+    _write(in_tmp / "spectools.yaml", "stainless: [unclosed\n")
+    findings = run_lint_repo(in_tmp)
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.INVALIDINPUT, "spectools.yaml")
     ]
 
 
@@ -69,6 +97,7 @@ def test_run_lint_repo_rejects_bad_pairs(in_tmp: Path, text: str) -> None:
         ("apis: {}\n", _APIS),
         ("apis:\n  cli: spec.yaml\n", _APIS),
         ("apis:\n  cli:\n    root: /abs/spec.yaml\n", _APIS),
+        ("apis:\n  a:\n    root: a.yaml\n  b: {}\n", _APIS),
     ],
 )
 def test_run_lint_repo_rejects_bad_redocly_apis(
