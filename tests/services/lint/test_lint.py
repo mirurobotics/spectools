@@ -70,9 +70,7 @@ def test_run_lint_repo_accepts_no_pairs(in_tmp: Path, text: str | None) -> None:
         ),
     ],
 )
-def test_run_lint_repo_rejects_bad_pairs(
-    in_tmp: Path, text: str, message: str
-) -> None:
+def test_run_lint_repo_rejects_bad_pairs(in_tmp: Path, text: str, message: str) -> None:
     _write(in_tmp / ".redocly.yaml", _REDOCLY)
     _write(in_tmp / "spectools.yaml", text)
     assert run_lint_repo(in_tmp) == [
