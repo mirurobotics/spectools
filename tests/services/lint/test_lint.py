@@ -56,6 +56,28 @@ def test_run_lint_keeps_paths_outside_cwd(
     assert {finding.path for finding in run_lint([spec])} == {spec.as_posix()}
 
 
+def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
+    text = "paths:\n  /devices:\n    get:\n      description: List devices.\n"
+    spec = _write(in_tmp / "spec.yaml", text)
+    config = _write(in_tmp / "cli.yml", "resources: {}\n")
+    assert run_lint([spec], {spec: config}) == [
+        Finding(
+            Rule.STAINLESSROUTES,
+            "spec.yaml",
+            "Route get /devices is in OpenAPI spec but not in Stainless config",
+        )
+    ]
+
+
+def test_run_lint_reports_missing_stainless_config(in_tmp: Path) -> None:
+    spec = _write(in_tmp / "spec.yaml", _SCALAR_VARNAMES)
+    findings = run_lint([spec], {spec: in_tmp / "missing.yml"})
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.INVALIDINPUT, "missing.yml"),
+        (Rule.VARNAMEPARITY, "spec.yaml"),
+    ]
+
+
 def _write(path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
