@@ -74,6 +74,8 @@ def test_run_lint_repo_reports_unparsable_config(in_tmp: Path) -> None:
         "specs:\n  - path: /abs/spec.yaml\n",
         "specs:\n  - path: ''\n",
         "specs:\n  - path: spec.yaml\n    stainless: 3\n",
+        "specs:\n  - path: spec.yaml\n    stainless: /abs/cli.yml\n",
+        "specs:\n  - path: spec.yaml\n    stainless: ''\n",
         "specs:\n  - path: spec.yaml\n    root: spec.yaml\n",
     ],
 )
