@@ -54,11 +54,6 @@ def _read_config(root: Path) -> list[_Spec]:
     return [_new_spec(config.parent, spec) for spec in specs]
 
 
-def _new_spec(base: Path, entry: dict[str, str]) -> _Spec:
-    stainless = entry.get("stainless")
-    return _Spec(base / entry["path"], None if stainless is None else base / stainless)
-
-
 def _read_specs(document: object) -> list[dict[str, str]] | None:
     if not isinstance(document, dict) or set(document) != {"specs"}:
         return None
@@ -85,6 +80,11 @@ def _is_spec_entry(value: object) -> bool:
 
 def _is_relative_path(value: object) -> bool:
     return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
+
+
+def _new_spec(base: Path, entry: dict[str, str]) -> _Spec:
+    stainless = entry.get("stainless")
+    return _Spec(base / entry["path"], None if stainless is None else base / stainless)
 
 
 def run_lint(
