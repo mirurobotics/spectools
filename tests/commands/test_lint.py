@@ -88,8 +88,9 @@ def test_specs_fails_without_config(
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit) as excinfo:
         run(["specs"])
-    assert "spectools.yaml" in str(excinfo.value.code)
-    assert "File does not exist." in str(excinfo.value.code)
+    assert excinfo.value.code == (
+        "ERROR MIRU000_INVALID_INPUT spectools.yaml :: File does not exist."
+    )
 
 
 def test_rules_prints_every_rule(capsys: pytest.CaptureFixture[str]) -> None:
