@@ -14,22 +14,39 @@ _BAD_CONFIG: Final = (
 )
 
 
+class InvalidConfigError(Exception):
+    def __init__(self, finding: Finding) -> None:
+        super().__init__(str(finding))
+        self.finding = finding
+
+
+def list_specs(root: Path) -> list[Path]:
+    return [spec["path"] for spec in _read_config(root)]
+
+
 def run_lint_repo(root: Path) -> list[Finding]:
+    try:
+        specs = _read_config(root)
+    except InvalidConfigError as error:
+        return [error.finding]
+    files = [spec["path"] for spec in specs]
+    stainless = [
+        (spec["path"], spec["stainless"]) for spec in specs if "stainless" in spec
+    ]
+    return run_lint(files, stainless)
+
+
+def _read_config(root: Path) -> list[dict[str, Path]]:
     config = root / _CONFIG
     document, problems = _load(config)
     if problems:
-        return problems
+        raise InvalidConfigError(problems[0])
     specs = _read_specs(document)
     if specs is None:
-        return [_invalid_input(config, _BAD_CONFIG)]
-    base = config.parent
-    files = [base / spec["path"] for spec in specs]
-    stainless = [
-        (base / spec["path"], base / spec["stainless"])
-        for spec in specs
-        if "stainless" in spec
+        raise InvalidConfigError(_invalid_input(config, _BAD_CONFIG))
+    return [
+        {key: config.parent / path for key, path in spec.items()} for spec in specs
     ]
-    return run_lint(files, stainless)
 
 
 def _read_specs(document: object) -> list[dict[str, str]] | None:

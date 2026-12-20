@@ -72,6 +72,26 @@ def test_lint_rejects_malformed_stainless_pair(pair: str) -> None:
     assert excinfo.value.code == 2
 
 
+def test_specs_prints_listed_specs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    config = "specs:\n  - path: b.yaml\n  - path: apis/a.yaml\n"
+    (tmp_path / "spectools.yaml").write_text(config, encoding="utf-8")
+    run(["specs"])
+    assert capsys.readouterr().out == "b.yaml\napis/a.yaml\n"
+
+
+def test_specs_fails_without_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as excinfo:
+        run(["specs"])
+    assert "spectools.yaml" in str(excinfo.value.code)
+    assert "File does not exist." in str(excinfo.value.code)
+
+
 def test_rules_prints_every_rule(capsys: pytest.CaptureFixture[str]) -> None:
     run(["rules"])
     out = capsys.readouterr().out

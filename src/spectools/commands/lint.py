@@ -4,7 +4,12 @@ import argparse
 from pathlib import Path
 from typing import Final
 
-from spectools.services.lint.lint import run_lint, run_lint_repo
+from spectools.services.lint.lint import (
+    InvalidConfigError,
+    list_specs,
+    run_lint,
+    run_lint_repo,
+)
 from spectools.services.lint.rules import describe_rules
 from spectools.services.output.output import write_line
 
@@ -19,7 +24,7 @@ _DESCRIPTION: Final = (
 def add_lint_commands(
     commands: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
-    """Add the lint command, which checks specs, and the rules command."""
+    """Add the lint command, which checks specs, and the specs and rules commands."""
     lint = commands.add_parser(
         "lint", help="Lint OpenAPI specs", description=_DESCRIPTION
     )
@@ -38,6 +43,10 @@ def add_lint_commands(
         help="Check SPEC's routes and event models against a Stainless config",
     )
     lint.set_defaults(handler=_run_lint)
+    specs = commands.add_parser(
+        "specs", help="Print each spec file spectools.yaml lists"
+    )
+    specs.set_defaults(handler=_run_specs)
     rules = commands.add_parser("rules", help="Print each lint rule and what it checks")
     rules.set_defaults(handler=_run_rules)
 
@@ -60,6 +69,15 @@ def _run_lint(args: argparse.Namespace) -> None:
         write_line(str(finding))
     if findings:
         raise SystemExit(f"{len(findings)} finding(s)")
+
+
+def _run_specs(_args: argparse.Namespace) -> None:
+    try:
+        files = list_specs(Path())
+    except InvalidConfigError as error:
+        raise SystemExit(str(error.finding)) from error
+    for file in files:
+        write_line(file.as_posix())
 
 
 def _run_rules(_args: argparse.Namespace) -> None:
