@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, TypeGuard
 
@@ -14,22 +15,43 @@ _BAD_CONFIG: Final = (
 )
 
 
+@dataclass(frozen=True)
+class _Spec:
+    path: Path
+    stainless: Path | None
+
+
+class InvalidConfigError(Exception):
+    def __init__(self, finding: Finding) -> None:
+        super().__init__(str(finding))
+        self.finding = finding
+
+
+def list_specs(root: Path) -> list[Path]:
+    return [spec.path for spec in _read_config(root)]
+
+
 def run_lint_repo(root: Path) -> list[Finding]:
+    try:
+        specs = _read_config(root)
+    except InvalidConfigError as error:
+        return [error.finding]
+    files = [spec.path for spec in specs]
+    stainless = [
+        (spec.path, spec.stainless) for spec in specs if spec.stainless is not None
+    ]
+    return run_lint(files, stainless)
+
+
+def _read_config(root: Path) -> list[_Spec]:
     config = root / _CONFIG
     document, problems = _load(config)
     if problems:
-        return problems
+        raise InvalidConfigError(problems[0])
     specs = _read_specs(document)
     if specs is None:
-        return [_invalid_input(config, _BAD_CONFIG)]
-    base = config.parent
-    files = [base / spec["path"] for spec in specs]
-    stainless = [
-        (base / spec["path"], base / spec["stainless"])
-        for spec in specs
-        if "stainless" in spec
-    ]
-    return run_lint(files, stainless)
+        raise InvalidConfigError(_invalid_input(config, _BAD_CONFIG))
+    return [_new_spec(config.parent, spec) for spec in specs]
 
 
 def _read_specs(document: object) -> list[dict[str, str]] | None:
@@ -58,6 +80,11 @@ def _is_spec_entry(value: object) -> bool:
 
 def _is_relative_path(value: object) -> bool:
     return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
+
+
+def _new_spec(base: Path, entry: dict[str, str]) -> _Spec:
+    stainless = entry.get("stainless")
+    return _Spec(base / entry["path"], None if stainless is None else base / stainless)
 
 
 def run_lint(

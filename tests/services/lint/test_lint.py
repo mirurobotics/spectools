@@ -4,7 +4,12 @@ from typing import Final
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
-from spectools.services.lint.lint import run_lint, run_lint_repo
+from spectools.services.lint.lint import (
+    InvalidConfigError,
+    list_specs,
+    run_lint,
+    run_lint_repo,
+)
 
 _SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
@@ -26,6 +31,28 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run from a temporary directory, so findings show paths relative to it."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def test_list_specs_returns_listed_paths(in_tmp: Path) -> None:
+    (in_tmp / "repo").mkdir()
+    _write(
+        in_tmp / "repo" / "spectools.yaml",
+        "specs:\n  - path: apis/kinds.yaml\n"
+        "  - path: apis/cli/spec.yaml\n    stainless: cli.yml\n",
+    )
+    assert list_specs(Path("repo")) == [
+        Path("repo/apis/kinds.yaml"),
+        Path("repo/apis/cli/spec.yaml"),
+    ]
+
+
+def test_list_specs_rejects_bad_config(in_tmp: Path) -> None:
+    _write(in_tmp / "spectools.yaml", "specs: []\n")
+    with pytest.raises(InvalidConfigError) as excinfo:
+        list_specs(in_tmp)
+    assert excinfo.value.finding == Finding(
+        Rule.INVALIDINPUT, "spectools.yaml", _BAD_CONFIG
+    )
 
 
 def test_run_lint_repo_lints_listed_specs(in_tmp: Path) -> None:
