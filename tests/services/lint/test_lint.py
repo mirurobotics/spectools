@@ -4,7 +4,7 @@ from typing import Final
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
-from spectools.services.lint.lint import run_lint
+from spectools.services.lint.lint import run_lint, run_lint_repo
 
 _SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
@@ -12,6 +12,10 @@ _SCALAR_VARNAMES: Final = (
     "    Mode:\n      enum: [b]\n      x-enum-varnames: MODE_B\n"
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
+_BAD_CONFIG: Final = (
+    "Must hold only specs: a list of entries, each with a relative path "
+    "and an optional relative stainless config."
+)
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"
 )
@@ -22,6 +26,64 @@ def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run from a temporary directory, so findings show paths relative to it."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def test_run_lint_repo_lints_listed_specs(in_tmp: Path) -> None:
+    repo = in_tmp / "repo"
+    (repo / "apis" / "cli").mkdir(parents=True)
+    _write(repo / "apis" / "cli" / "spec.yaml", _LIST_DEVICES)
+    _write(repo / "apis" / "kinds.yaml", _SCALAR_VARNAMES)
+    _write(repo / "cli.yml", "resources: {}\n")
+    _write(
+        repo / "spectools.yaml",
+        "specs:\n  - path: apis/kinds.yaml\n"
+        "  - path: apis/cli/spec.yaml\n    stainless: cli.yml\n",
+    )
+    findings = run_lint_repo(repo)
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.STAINLESSROUTES, "repo/apis/cli/spec.yaml"),
+        (Rule.VARNAMEPARITY, "repo/apis/kinds.yaml"),
+    ]
+
+
+def test_run_lint_repo_reports_missing_config(in_tmp: Path) -> None:
+    assert run_lint_repo(in_tmp) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", "File does not exist.")
+    ]
+
+
+def test_run_lint_repo_reports_unparsable_config(in_tmp: Path) -> None:
+    _write(in_tmp / "spectools.yaml", "specs: [unclosed\n")
+    findings = run_lint_repo(in_tmp)
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.INVALIDINPUT, "spectools.yaml")
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "- path: spec.yaml\n",
+        "spec:\n  - path: spec.yaml\n",
+        "specs:\n  - path: spec.yaml\nextra: 1\n",
+        "specs: []\n",
+        "specs:\n  main: spec.yaml\n",
+        "specs:\n  - spec.yaml\n",
+        "specs:\n  - stainless: cli.yml\n",
+        "specs:\n  - path: /abs/spec.yaml\n",
+        "specs:\n  - path: ''\n",
+        "specs:\n  - path: spec.yaml\n    stainless: 3\n",
+        "specs:\n  - path: spec.yaml\n    stainless: /abs/cli.yml\n",
+        "specs:\n  - path: spec.yaml\n    stainless: ''\n",
+        "specs:\n  - path: spec.yaml\n    root: spec.yaml\n",
+    ],
+)
+def test_run_lint_repo_rejects_bad_config(in_tmp: Path, text: str) -> None:
+    _write(in_tmp / "spectools.yaml", text)
+    assert run_lint_repo(in_tmp) == [
+        Finding(Rule.INVALIDINPUT, "spectools.yaml", _BAD_CONFIG)
+    ]
 
 
 def test_run_lint_reports_missing_file(in_tmp: Path) -> None:
