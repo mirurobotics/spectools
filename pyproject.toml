@@ -8,7 +8,9 @@ dynamic = ["version"]
 description = "Shared OpenAPI spec tools for Miru repositories."
 requires-python = ">=3.12"
 dependencies = [
+    "PyGithub==2.11.0",
     "pyyaml==6.0.5",
+    "requests==2.34.2",
 ]
 
 [project.optional-dependencies]
@@ -17,6 +19,7 @@ dev = [
     "pytest-cov==7.1.0",
     "pytools @ git+https://github.com/mirurobotics/pytools@2ed3bb8c923f639c99245e77fe1aff87c97d5cd1",
     "types-PyYAML==6.0.12.20261216",
+    "types-requests==2.33.0.20261030",
 ]
 
 [project.scripts]

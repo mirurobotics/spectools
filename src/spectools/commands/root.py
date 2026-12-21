@@ -1,6 +1,7 @@
 import argparse
 
 from spectools.commands.lint import add_lint_commands
+from spectools.commands.release import add_release_commands
 
 
 def run(argv: list[str]) -> None:
@@ -16,4 +17,5 @@ def _new_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(required=True)
     add_lint_commands(commands)
+    add_release_commands(commands)
     return parser

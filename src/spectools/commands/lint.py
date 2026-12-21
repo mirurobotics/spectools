@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from typing import Final
 
-from spectools.services.config.config import InvalidInputError, read_specs
+from spectools.services.config.config import InvalidInputError, read_config
 from spectools.services.lint.lint import invalid_input, run_lint, run_lint_repo
 from spectools.services.lint.rules import describe_rules
 from spectools.services.output.output import write_line
@@ -69,7 +69,7 @@ def _run_lint(args: argparse.Namespace) -> None:
 
 def _run_specs(_args: argparse.Namespace) -> None:
     try:
-        specs = read_specs(Path())
+        specs = read_config(Path()).specs
     except InvalidInputError as error:
         raise SystemExit(str(invalid_input(error.path, error.message))) from error
     for spec in specs:

@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from spectools.services.config.config import InvalidInputError, load_yaml, read_specs
+from spectools.services.config.config import InvalidInputError, load_yaml, read_config
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.rules import run_checks
 
 
 def run_lint_repo(root: Path) -> list[Finding]:
     try:
-        specs = read_specs(root)
+        specs = read_config(root).specs
     except InvalidInputError as error:
         return [invalid_input(error.path, error.message)]
     files = [spec.path for spec in specs]
