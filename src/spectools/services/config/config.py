@@ -27,7 +27,8 @@ class InvalidInputError(Exception):
 
 def read_specs(root: Path) -> list[Spec]:
     config = root / _CONFIG
-    specs = _read_specs(load_yaml(config))
+    document = load_yaml(config)
+    specs = _read_specs(document)
     if specs is None:
         raise InvalidInputError(config, _BAD_CONFIG)
     return [_new_spec(config.parent, spec) for spec in specs]
