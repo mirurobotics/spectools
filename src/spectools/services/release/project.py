@@ -18,7 +18,9 @@ class Project:
     targets: tuple[ReleaseTarget, ...]
 
     def target(self, spec: Path) -> ReleaseTarget:
-        found = next((t for t in self.targets if t.dest == spec.name), None)
+        found = next(
+            (target for target in self.targets if target.dest == spec.name), None
+        )
         if found is None:
             raise ValueError(f"No build target publishes '{spec.name}'")
         return found

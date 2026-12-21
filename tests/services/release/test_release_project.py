@@ -48,7 +48,7 @@ def test_load_project_requires_repository(tmp_path: Path) -> None:
 
 
 def test_load_project_reports_bad_config(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="spectools.yaml: File does not exist."):
+    with pytest.raises(ValueError, match=r"spectools\.yaml: File does not exist\."):
         load_project(tmp_path)
 
 
@@ -62,5 +62,5 @@ def test_target_finds_spec_by_name() -> None:
     )
     project = Project("example/apis", (target,))
     assert project.target(Path("build/dist/cli.yaml")) == target
-    with pytest.raises(ValueError, match="No build target publishes 'other.yaml'"):
+    with pytest.raises(ValueError, match=r"No build target publishes 'other\.yaml'"):
         project.target(Path("build/dist/other.yaml"))

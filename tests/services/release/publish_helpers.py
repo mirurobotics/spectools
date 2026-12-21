@@ -13,7 +13,7 @@ from spectools.services.release import changelog as release_changelog
 from spectools.services.release import publish as release_publish
 from spectools.services.release.models import GitHubRepo, ReleaseTarget
 
-SRC: Final = Path("apis/spec.yaml")
+SRC: Final = "apis/spec.yaml"
 _PUBLISH: Final = "spectools.services.release.publish"
 
 
@@ -39,7 +39,7 @@ def run_publish(
     )
     project = mock.Mock(repository="mirurobotics/openapi")
     project.target.return_value = ReleaseTarget(
-        name=audience, audience=audience, src=SRC, stainless=None, semver=False
+        name=audience, audience=audience, src=Path(SRC), stainless=None, semver=False
     )
     with (
         mock.patch(f"{_PUBLISH}.git.repo_root", return_value=Path("/repo")),

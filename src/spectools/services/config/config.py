@@ -43,23 +43,6 @@ class InvalidInputError(Exception):
         self.message = message
 
 
-class _ReleaseEntry(TypedDict):
-    name: str
-    audience: str
-    versioning: str
-
-
-class _SpecEntry(TypedDict, total=False):
-    path: Required[str]
-    stainless: str
-    release: _ReleaseEntry
-
-
-class _Document(TypedDict, total=False):
-    specs: Required[list[_SpecEntry]]
-    repository: str
-
-
 def read_config(root: Path) -> Config:
     config = root / _CONFIG
     document = load_yaml(config)
@@ -76,6 +59,23 @@ def load_yaml(file: Path) -> object:
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as err:
         raise InvalidInputError(file, f"Failed to parse YAML: {err}") from err
     return {} if document is None else document
+
+
+class _ReleaseEntry(TypedDict):
+    name: str
+    audience: str
+    versioning: str
+
+
+class _SpecEntry(TypedDict, total=False):
+    path: Required[str]
+    stainless: str
+    release: _ReleaseEntry
+
+
+class _Document(TypedDict, total=False):
+    specs: Required[list[_SpecEntry]]
+    repository: str
 
 
 def _is_document(value: object) -> TypeGuard[_Document]:

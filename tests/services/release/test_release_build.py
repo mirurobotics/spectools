@@ -242,14 +242,7 @@ def _patch_release_metadata() -> ExitStack[bool | None]:
 
 def test_build_target_calls_stainless(target: ReleaseTarget, tmp_path: Path) -> None:
     out_dir = _write_spec_template(tmp_path, target)
-    fake_commit = GitCommit(
-        repository="example/apis",
-        sha="abc123",
-        message="msg",
-        author="dev",
-        branch="main",
-        dirty=False,
-    )
+    fake_commit = GitCommit("example/apis", "abc123", "msg", "dev", "main", False)
     fake_build = BuildInfo(built_at=datetime(2026, 4, 8, tzinfo=UTC))
 
     with (

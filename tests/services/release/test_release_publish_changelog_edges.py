@@ -197,7 +197,7 @@ def test_release_body_uses_audience_baseline(
         tag=tag,
         baseline=expected_baseline,
         changelog_md=tmp_path / expected_md,
-        src=SRC,
+        src=Path(SRC),
         repo=github_repo(),
     )
     assert mocks.create_release.call_args.kwargs["body"] == "notes body"

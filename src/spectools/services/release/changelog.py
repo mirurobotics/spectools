@@ -9,8 +9,8 @@ from itertools import dropwhile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from spectools.services.release.models import GitHubRepo
 from spectools.services.output.output import write_line
+from spectools.services.release.models import GitHubRepo
 
 if TYPE_CHECKING:
     from github.GitRelease import GitRelease

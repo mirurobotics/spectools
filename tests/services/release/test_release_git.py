@@ -6,6 +6,7 @@ from unittest import mock
 import pytest
 
 from spectools.services.release import git as release_git
+from spectools.services.release.models import GitCommit
 
 _GIT: Final = "spectools.services.release.git"
 
@@ -21,10 +22,14 @@ def test_commit_dirty_override() -> None:
         commit = release_git.commit(repository="example/apis", dirty=True)
 
     mock_is_dirty.assert_not_called()
-    assert commit.dirty is True
-    assert commit.repository == "example/apis"
-    assert commit.sha == "abc123"
-    assert commit.message == "subject"
+    assert commit == GitCommit(
+        repository="example/apis",
+        sha="abc123",
+        message="subject",
+        author="author",
+        branch="main",
+        dirty=True,
+    )
 
 
 def test_run_error() -> None:

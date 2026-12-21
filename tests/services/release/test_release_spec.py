@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -34,3 +35,9 @@ def test_load_yaml(tmp_path: Path) -> None:
     path.write_text("info:\n  version: 2026-02-24.yukon\n")
     data = release_spec.load(path)
     assert data["info"]["version"] == "2026-02-24.yukon"
+
+
+def test_build_stamps_current_time() -> None:
+    before = datetime.now(UTC)
+    info = release_spec.build()
+    assert before <= info.built_at <= datetime.now(UTC)
