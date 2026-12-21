@@ -24,15 +24,14 @@ def commit_subjects(*, old_tag: str, new_tag: str, path: Path) -> list[str]:
     return out.splitlines()
 
 
-def commit(*, repository: str, dirty: bool | None = None) -> GitCommit:
-    is_dirty_value = is_dirty() if dirty is None else dirty
+def commit(*, repository: str) -> GitCommit:
     return GitCommit(
         repository=repository,
         sha=head_commit(),
         message=head_subject(),
         author=head_author(),
         branch=head_branch(),
-        dirty=is_dirty_value,
+        dirty=is_dirty(),
     )
 
 

@@ -11,27 +11,6 @@ from spectools.services.release.models import GitCommit
 _GIT: Final = "spectools.services.release.git"
 
 
-def test_commit_dirty_override() -> None:
-    with (
-        mock.patch(f"{_GIT}.head_commit", return_value="abc123"),
-        mock.patch(f"{_GIT}.head_subject", return_value="subject"),
-        mock.patch(f"{_GIT}.head_author", return_value="author"),
-        mock.patch(f"{_GIT}.head_branch", return_value="main"),
-        mock.patch(f"{_GIT}.is_dirty") as mock_is_dirty,
-    ):
-        commit = release_git.commit(repository="example/apis", dirty=True)
-
-    mock_is_dirty.assert_not_called()
-    assert commit == GitCommit(
-        repository="example/apis",
-        sha="abc123",
-        message="subject",
-        author="author",
-        branch="main",
-        dirty=True,
-    )
-
-
 def test_run_error() -> None:
     error = subprocess.CalledProcessError(
         returncode=1,
@@ -150,5 +129,11 @@ def test_commit_checks_dirty() -> None:
         commit = release_git.commit(repository="example/apis")
 
     mock_is_dirty.assert_called_once_with()
-    assert commit.dirty is False
-    assert commit.message == "subject"
+    assert commit == GitCommit(
+        repository="example/apis",
+        sha="abc123",
+        message="subject",
+        author="author",
+        branch="main",
+        dirty=False,
+    )

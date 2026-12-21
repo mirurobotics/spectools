@@ -7,7 +7,11 @@ from typing import Final
 
 from spectools.services.output.output import write_line
 from spectools.services.release import git, spec, stainless
-from spectools.services.release.models import ReleaseMetadata, ReleaseTarget
+from spectools.services.release.models import (
+    GitCommit,
+    ReleaseMetadata,
+    ReleaseTarget,
+)
 from spectools.services.release.project import Project, load_project
 from spectools.services.release.version import parse_release_tag
 
@@ -22,15 +26,12 @@ def run(*, snapshot: bool = False) -> None:
 
 
 def build_backend(root: Path, project: Project, snapshot: bool) -> None:
+    commit = git.commit(repository=project.repository)
     out_dir = _dist_dir(root)
     _clean_dist(out_dir)
     for target in project.targets:
         build_target(
-            root=root,
-            out_dir=out_dir,
-            target=target,
-            repository=project.repository,
-            snapshot=snapshot,
+            root=root, out_dir=out_dir, target=target, commit=commit, snapshot=snapshot
         )
 
 
@@ -57,24 +58,22 @@ def build_target(
     root: Path,
     out_dir: Path,
     target: ReleaseTarget,
-    repository: str,
+    commit: GitCommit,
     snapshot: bool,
 ) -> None:
-    head = git.head_commit()
-    dirty = git.is_dirty()
     tag = git.latest_tag(target.prefix)
     parsed = parse_release_tag(
         tag, semver=target.semver, expected_audience=target.audience
     )
     tag_sha = git.tag_commit(tag)
-    checkout = _Checkout(head=head, dirty=dirty, tag=tag, tag_sha=tag_sha)
+    checkout = _Checkout(head=commit.sha, dirty=commit.dirty, tag=tag, tag_sha=tag_sha)
     release_version = _pick_version(target, parsed.version_token, checkout, snapshot)
     if release_version is None:
         return
     release = ReleaseMetadata(
         tag=tag,
         release_version=release_version,
-        git_commit=git.commit(repository=repository, dirty=dirty),
+        git_commit=commit,
         build_info=spec.build(),
     )
     _write_target(
@@ -82,7 +81,7 @@ def build_target(
         out_dir=out_dir,
         target=target,
         api_version=parsed.api_version,
-        commit_sha=f"dirty-{head}" if dirty else head,
+        commit_sha=f"dirty-{commit.sha}" if commit.dirty else commit.sha,
         release=release,
     )
     stainless.build_stainless_target(
