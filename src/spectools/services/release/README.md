@@ -7,27 +7,26 @@
 
 ## Configuration
 
-`spectools.yaml` at the repository root names the GitHub repository and gives each released spec a `release` entry:
+`spectools.yaml` at the repository root names the GitHub repository, sets each audience's versioning, and gives each released spec a `release` entry:
 
 ```yaml
 repository: mirurobotics/openapi
+audiences:
+  platform: date-train
 specs:
   - path: apis/apps/backend-server/platform/openapi.gen.yaml
     stainless: tools/stainless/platform.yml
     release:
       name: platform
-      audience: platform
-      versioning: date-train
   - path: apis/apps/webhooks/openapi.gen.yaml
     release:
       name: webhooks
       audience: platform
-      versioning: date-train
 ```
 
 - `name` names the output files: `<name>.yaml`, `<name>.stainless.yml` and `<name>.changelog.*`.
-- `audience` is the tag prefix: a release is tagged `<audience>/<version>`. Two specs may share an audience.
-- `versioning` is `date-train` or `semver` (below).
+- `audience` is the tag prefix, `name` by default: a release is tagged `<audience>/<version>`. Two specs may share an audience.
+- `audiences` maps each audience to `date-train` or `semver` (below).
 - `repository` (`owner/name`) is where releases are published and what `x-git-commit` links to.
 
 ## Version format

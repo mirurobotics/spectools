@@ -30,11 +30,12 @@ def test_read_config_resolves_paths_against_config(tmp_path: Path) -> None:
 def test_read_config_reads_releases_and_repository(tmp_path: Path) -> None:
     (tmp_path / "spectools.yaml").write_text(
         "repository: example/apis\n"
+        "audiences: {cli: semver, platform: date-train}\n"
         "specs:\n"
         "  - path: cli.yaml\n"
-        "    release: {name: cli, audience: cli, versioning: semver}\n"
+        "    release: {name: cli}\n"
         "  - path: hooks.yaml\n"
-        "    release: {name: hooks, audience: platform, versioning: date-train}\n",
+        "    release: {name: hooks, audience: platform}\n",
         encoding="utf-8",
     )
     assert read_config(tmp_path) == Config(
@@ -60,11 +61,14 @@ def test_read_config_reads_releases_and_repository(tmp_path: Path) -> None:
         "specs:\n  - path: a.yaml\nrepository: 1\n",
         "specs:\n  - path: a.yaml\nrepository: example\n",
         "specs:\n  - path: a.yaml\nrepository: example/apis/extra\n",
-        "specs:\n  - path: a.yaml\n    release: {name: a, audience: a}\n",
-        "specs:\n  - path: a.yaml\n"
-        "    release: {name: '', audience: a, versioning: semver}\n",
-        "specs:\n  - path: a.yaml\n"
-        "    release: {name: a, audience: a, versioning: calver}\n",
+        "specs:\n  - path: a.yaml\n    release: {name: a}\n",
+        "audiences: {a: semver}\nspecs:\n  - path: a.yaml\n"
+        "    release: {audience: a}\n",
+        "audiences: {a: semver}\nspecs:\n  - path: a.yaml\n    release: {name: ''}\n",
+        "audiences: {a: semver}\nspecs:\n  - path: a.yaml\n"
+        "    release: {name: a, versioning: semver}\n",
+        "audiences: {a: calver}\nspecs:\n  - path: a.yaml\n    release: {name: a}\n",
+        "audiences: [a]\nspecs:\n  - path: a.yaml\n",
     ],
 )
 def test_read_config_rejects_bad_config(tmp_path: Path, text: str) -> None:

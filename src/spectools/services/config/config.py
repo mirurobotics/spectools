@@ -5,14 +5,15 @@ from typing import Final, Required, TypedDict, TypeGuard
 import yaml
 
 _CONFIG: Final = "spectools.yaml"
-_TOP_KEYS: Final = frozenset(("specs", "repository"))
+_TOP_KEYS: Final = frozenset(("specs", "repository", "audiences"))
 _SPEC_KEYS: Final = frozenset(("path", "stainless", "release"))
-_RELEASE_KEYS: Final = frozenset(("name", "audience", "versioning"))
+_RELEASE_KEYS: Final = frozenset(("name", "audience"))
 _VERSIONINGS: Final = frozenset(("date-train", "semver"))
 _BAD_CONFIG: Final = (
     "Must hold specs: a list of entries, each with a relative path, an optional "
-    "relative stainless config and an optional release (name, audience and "
-    "versioning date-train or semver), and an optional repository owner/name."
+    "relative stainless config and an optional release (a name and an audience "
+    "listed in audiences, the name by default); optional audiences mapping each "
+    "to date-train or semver; and an optional repository owner/name."
 )
 
 
@@ -61,10 +62,9 @@ def load_yaml(file: Path) -> object:
     return {} if document is None else document
 
 
-class _ReleaseEntry(TypedDict):
-    name: str
+class _ReleaseEntry(TypedDict, total=False):
+    name: Required[str]
     audience: str
-    versioning: str
 
 
 class _SpecEntry(TypedDict, total=False):
@@ -76,34 +76,43 @@ class _SpecEntry(TypedDict, total=False):
 class _Document(TypedDict, total=False):
     specs: Required[list[_SpecEntry]]
     repository: str
+    audiences: dict[str, str]
 
 
 def _is_document(value: object) -> TypeGuard[_Document]:
+    if not (isinstance(value, dict) and "specs" in value and set(value) <= _TOP_KEYS):
+        return False
+    audiences = value.get("audiences", {})
     return (
-        isinstance(value, dict)
-        and "specs" in value
-        and set(value) <= _TOP_KEYS
-        and _is_spec_list(value["specs"])
+        _is_audiences(audiences)
+        and _is_spec_list(value["specs"], audiences)
         and ("repository" not in value or _is_repository(value["repository"]))
     )
 
 
-def _is_spec_list(value: object) -> bool:
-    return (
-        isinstance(value, list)
-        and bool(value)
-        and all(_is_spec_entry(entry) for entry in value)
+def _is_audiences(value: object) -> TypeGuard[dict[str, str]]:
+    return isinstance(value, dict) and all(
+        isinstance(audience, str) and versioning in _VERSIONINGS
+        for audience, versioning in value.items()
     )
 
 
-def _is_spec_entry(value: object) -> bool:
+def _is_spec_list(value: object, audiences: dict[str, str]) -> bool:
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(_is_spec_entry(entry, audiences) for entry in value)
+    )
+
+
+def _is_spec_entry(value: object, audiences: dict[str, str]) -> bool:
     return (
         isinstance(value, dict)
         and "path" in value
         and set(value) <= _SPEC_KEYS
         and _is_relative_path(value["path"])
         and ("stainless" not in value or _is_relative_path(value["stainless"]))
-        and ("release" not in value or _is_release(value["release"]))
+        and ("release" not in value or _is_release(value["release"], audiences))
     )
 
 
@@ -111,12 +120,13 @@ def _is_relative_path(value: object) -> bool:
     return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
 
 
-def _is_release(value: object) -> bool:
+def _is_release(value: object, audiences: dict[str, str]) -> bool:
     return (
         isinstance(value, dict)
-        and set(value) == _RELEASE_KEYS
+        and "name" in value
+        and set(value) <= _RELEASE_KEYS
         and all(isinstance(field, str) and field for field in value.values())
-        and value["versioning"] in _VERSIONINGS
+        and value.get("audience", value["name"]) in audiences
     )
 
 
@@ -128,19 +138,21 @@ def _is_repository(value: object) -> bool:
 
 
 def _new_config(base: Path, document: _Document) -> Config:
-    specs = [_new_spec(base, entry) for entry in document["specs"]]
+    audiences = document.get("audiences", {})
+    specs = [_new_spec(base, entry, audiences) for entry in document["specs"]]
     return Config(document.get("repository"), specs)
 
 
-def _new_spec(base: Path, entry: _SpecEntry) -> Spec:
+def _new_spec(base: Path, entry: _SpecEntry, audiences: dict[str, str]) -> Spec:
     stainless = entry.get("stainless")
     release = entry.get("release")
     return Spec(
         base / entry["path"],
         None if stainless is None else base / stainless,
-        None if release is None else _new_release(release),
+        None if release is None else _new_release(release, audiences),
     )
 
 
-def _new_release(entry: _ReleaseEntry) -> Release:
-    return Release(entry["name"], entry["audience"], entry["versioning"] == "semver")
+def _new_release(entry: _ReleaseEntry, audiences: dict[str, str]) -> Release:
+    audience = entry.get("audience", entry["name"])
+    return Release(entry["name"], audience, audiences[audience] == "semver")

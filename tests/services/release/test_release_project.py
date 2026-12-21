@@ -9,13 +9,14 @@ from spectools.services.release.project import Project, load_project
 def test_load_project_reads_release_targets(tmp_path: Path) -> None:
     (tmp_path / "spectools.yaml").write_text(
         "repository: example/apis\n"
+        "audiences: {cli: semver, platform: date-train}\n"
         "specs:\n"
         "  - path: apis/kinds.yaml\n"
         "  - path: apis/cli.yaml\n"
         "    stainless: stainless/cli.yml\n"
-        "    release: {name: cli, audience: cli, versioning: semver}\n"
+        "    release: {name: cli}\n"
         "  - path: apis/hooks.yaml\n"
-        "    release: {name: hooks, audience: platform, versioning: date-train}\n",
+        "    release: {name: hooks, audience: platform}\n",
         encoding="utf-8",
     )
     assert load_project(tmp_path) == Project(
