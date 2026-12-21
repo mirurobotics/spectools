@@ -102,10 +102,6 @@ def _is_audiences(value: object) -> TypeGuard[dict[str, str]]:
     )
 
 
-def _is_name(value: object) -> bool:
-    return isinstance(value, str) and re.fullmatch(_NAME_PATTERN, value) is not None
-
-
 def _is_spec_list(value: object, audiences: dict[str, str]) -> bool:
     return (
         isinstance(value, list)
@@ -137,6 +133,10 @@ def _is_release(value: object, audiences: dict[str, str]) -> bool:
         and all(_is_name(field) for field in value.values())
         and value.get("audience", value["name"]) in audiences
     )
+
+
+def _is_name(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(_NAME_PATTERN, value) is not None
 
 
 def _has_unique_releases(specs: list[_SpecEntry]) -> bool:
