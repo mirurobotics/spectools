@@ -1,90 +1,20 @@
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, TypeGuard
 
-import yaml
-
+from spectools.services.config.config import InvalidInputError, load_yaml, read_specs
 from spectools.services.lint.analysis.analysis import CheckInput, Finding, Rule
 from spectools.services.lint.rules import run_checks
-
-_CONFIG: Final = "spectools.yaml"
-_SPEC_KEYS: Final = frozenset(("path", "stainless"))
-_BAD_CONFIG: Final = (
-    "Must hold only specs: a list of entries, each with a relative path "
-    "and an optional relative stainless config."
-)
-
-
-@dataclass(frozen=True)
-class _Spec:
-    path: Path
-    stainless: Path | None
-
-
-class InvalidConfigError(Exception):
-    def __init__(self, finding: Finding) -> None:
-        super().__init__(str(finding))
-        self.finding = finding
-
-
-def list_specs(root: Path) -> list[Path]:
-    return [spec.path for spec in _read_config(root)]
 
 
 def run_lint_repo(root: Path) -> list[Finding]:
     try:
-        specs = _read_config(root)
-    except InvalidConfigError as error:
-        return [error.finding]
+        specs = read_specs(root)
+    except InvalidInputError as error:
+        return [invalid_input(error.path, error.message)]
     files = [spec.path for spec in specs]
     stainless = [
         (spec.path, spec.stainless) for spec in specs if spec.stainless is not None
     ]
     return run_lint(files, stainless)
-
-
-def _read_config(root: Path) -> list[_Spec]:
-    config = root / _CONFIG
-    document, problems = _load(config)
-    if problems:
-        raise InvalidConfigError(problems[0])
-    specs = _read_specs(document)
-    if specs is None:
-        raise InvalidConfigError(_invalid_input(config, _BAD_CONFIG))
-    return [_new_spec(config.parent, spec) for spec in specs]
-
-
-def _read_specs(document: object) -> list[dict[str, str]] | None:
-    if not isinstance(document, dict) or set(document) != {"specs"}:
-        return None
-    specs = document["specs"]
-    return specs if _is_spec_list(specs) else None
-
-
-def _is_spec_list(value: object) -> TypeGuard[list[dict[str, str]]]:
-    return (
-        isinstance(value, list)
-        and bool(value)
-        and all(_is_spec_entry(entry) for entry in value)
-    )
-
-
-def _is_spec_entry(value: object) -> bool:
-    return (
-        isinstance(value, dict)
-        and "path" in value
-        and set(value) <= _SPEC_KEYS
-        and all(_is_relative_path(path) for path in value.values())
-    )
-
-
-def _is_relative_path(value: object) -> bool:
-    return isinstance(value, str) and bool(value) and not Path(value).is_absolute()
-
-
-def _new_spec(base: Path, entry: dict[str, str]) -> _Spec:
-    stainless = entry.get("stainless")
-    return _Spec(base / entry["path"], None if stainless is None else base / stainless)
 
 
 def run_lint(
@@ -118,7 +48,7 @@ def _pair_configs(
         else:
             configs[key] = config
             continue
-        problems.append(_invalid_input(spec, message))
+        problems.append(invalid_input(spec, message))
     return configs, problems
 
 
@@ -140,21 +70,17 @@ def _load_config(config: Path) -> tuple[dict[object, object] | None, list[Findin
     if isinstance(stainless, dict):
         return stainless, []
     message = "Stainless config must be a mapping."
-    return None, [_invalid_input(config, message)]
+    return None, [invalid_input(config, message)]
 
 
 def _load(file: Path) -> tuple[object, list[Finding]]:
     try:
-        document = yaml.safe_load(file.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return None, [_invalid_input(file, "File does not exist.")]
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as err:
-        message = f"Failed to parse YAML: {err}"
-        return None, [_invalid_input(file, message)]
-    return ({} if document is None else document), []
+        return load_yaml(file), []
+    except InvalidInputError as error:
+        return None, [invalid_input(file, error.message)]
 
 
-def _invalid_input(file: Path, message: str) -> Finding:
+def invalid_input(file: Path, message: str) -> Finding:
     return Finding(Rule.INVALIDINPUT, _display_path(file), message)
 
 
