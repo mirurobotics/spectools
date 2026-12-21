@@ -13,8 +13,12 @@ _SCALAR_VARNAMES: Final = (
 )
 _BOTH_ARRAYS: Final = "enum and x-enum-varnames must both be arrays."
 _BAD_CONFIG: Final = (
-    "Must hold only specs: a list of entries, each with a relative path "
-    "and an optional relative stainless config."
+    "Must hold specs: a list of entries, each with a relative path, an optional "
+    "relative stainless config and an optional release (a name and an audience "
+    "listed in audiences, the name by default); optional audiences mapping each "
+    "to date-train or semver; and an optional repository owner/name. Release "
+    "names must be unique, and names and audiences may hold only letters, digits, "
+    "'.', '_' and '-'."
 )
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"
