@@ -35,10 +35,6 @@ def commit(*, repository: str) -> GitCommit:
     )
 
 
-def is_dirty() -> bool:
-    return bool(_run("git", "status", "--porcelain"))
-
-
 def head_commit() -> str:
     return _run("git", "rev-parse", "HEAD")
 
@@ -53,6 +49,10 @@ def head_author() -> str:
 
 def head_branch() -> str:
     return _run("git", "rev-parse", "--abbrev-ref", "HEAD")
+
+
+def is_dirty() -> bool:
+    return bool(_run("git", "status", "--porcelain"))
 
 
 def _run(*args: str, cwd: Path | None = None) -> str:
