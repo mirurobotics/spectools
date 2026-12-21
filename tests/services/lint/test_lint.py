@@ -16,7 +16,8 @@ _BAD_CONFIG: Final = (
     "Must hold specs: a list of entries, each with a relative path, an optional "
     "relative stainless config and an optional release (a name and an audience "
     "listed in audiences, the name by default); optional audiences mapping each "
-    "to date-train or semver; and an optional repository owner/name."
+    "to date-train or semver; and an optional repository owner/name. Release "
+    "names must be unique."
 )
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"

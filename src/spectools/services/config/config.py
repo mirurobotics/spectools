@@ -13,7 +13,8 @@ _BAD_CONFIG: Final = (
     "Must hold specs: a list of entries, each with a relative path, an optional "
     "relative stainless config and an optional release (a name and an audience "
     "listed in audiences, the name by default); optional audiences mapping each "
-    "to date-train or semver; and an optional repository owner/name."
+    "to date-train or semver; and an optional repository owner/name. Release "
+    "names must be unique."
 )
 
 
@@ -86,6 +87,7 @@ def _is_document(value: object) -> TypeGuard[_Document]:
     return (
         _is_audiences(audiences)
         and _is_spec_list(value["specs"], audiences)
+        and _has_unique_releases(value["specs"])
         and ("repository" not in value or _is_repository(value["repository"]))
     )
 
@@ -128,6 +130,11 @@ def _is_release(value: object, audiences: dict[str, str]) -> bool:
         and all(isinstance(field, str) and field for field in value.values())
         and value.get("audience", value["name"]) in audiences
     )
+
+
+def _has_unique_releases(specs: list[_SpecEntry]) -> bool:
+    names = [spec["release"]["name"] for spec in specs if "release" in spec]
+    return len(names) == len(set(names))
 
 
 def _is_repository(value: object) -> bool:

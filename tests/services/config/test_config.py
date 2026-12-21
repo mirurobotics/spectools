@@ -69,6 +69,8 @@ def test_read_config_reads_releases_and_repository(tmp_path: Path) -> None:
         "    release: {name: a, versioning: semver}\n",
         "audiences: {a: calver}\nspecs:\n  - path: a.yaml\n    release: {name: a}\n",
         "audiences: [a]\nspecs:\n  - path: a.yaml\n",
+        "audiences: {a: semver}\nspecs:\n  - path: a.yaml\n    release: {name: a}\n"
+        "  - path: b.yaml\n    release: {name: a}\n",
     ],
 )
 def test_read_config_rejects_bad_config(tmp_path: Path, text: str) -> None:
