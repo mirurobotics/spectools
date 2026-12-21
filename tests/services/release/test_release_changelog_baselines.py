@@ -154,6 +154,25 @@ def test_previous_releases_skips_current_tag(tmp_path: Path) -> None:
     assert result.latest.tag == "cli/v0.1.0"
 
 
+def test_previous_releases_skips_drafts(tmp_path: Path) -> None:
+    asset = make_asset(name="spec.yaml")
+    draft = make_release(tag_name="cli/v0.3.0", prerelease=False, draft=True)
+    older = make_release(tag_name="cli/v0.1.0", prerelease=False, assets=[asset])
+
+    result = previous_assets(
+        [draft, older],
+        audience="cli",
+        current_tag="cli/v0.2.0",
+        dest_dir=tmp_path,
+        get=fake_get(b"older-spec"),
+    )
+
+    assert result.stable is not None
+    assert result.latest is not None
+    assert result.stable.tag == "cli/v0.1.0"
+    assert result.latest.tag == "cli/v0.1.0"
+
+
 def test_previous_releases_latest_is_prerelease(tmp_path: Path) -> None:
     stable_url = "https://example.com/tetons.yaml"
     latest_url = "https://example.com/rainier-beta.3.yaml"

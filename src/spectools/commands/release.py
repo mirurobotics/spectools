@@ -16,7 +16,9 @@ def add_release_commands(
     actions = release.add_subparsers(required=True)
     build_parser = actions.add_parser("build", help="Build release package specs")
     build_parser.add_argument(
-        "--snapshot", action="store_true", help="Force -next version suffix"
+        "--snapshot",
+        action="store_true",
+        help="Allow a dirty checkout and build untagged specs with a -next suffix",
     )
     build_parser.set_defaults(handler=_run_build)
     publish_parser = actions.add_parser(

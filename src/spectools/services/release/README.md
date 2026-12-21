@@ -29,9 +29,11 @@ specs:
 - `audiences` maps each audience to `date-train` or `semver` (below).
 - `repository` (`owner/name`) is where releases are published and what `x-git-commit` links to.
 
+Each released source spec needs an `info` block, and `build` replaces `$API_VERSION$`, `$RELEASE_VERSION$` and `$API_GIT_COMMIT$` in it. Each audience needs a `<audience>/<version>` tag before `build` can run.
+
 ## Version format
 
-A release with `versioning: date-train` uses **date+train versioning**. The format is:
+An audience mapped to `date-train` in `audiences` uses **date+train versioning**. The format is:
 
 ```text
 YYYY-MM-DD.<train>[.N][-channel.N]
@@ -55,7 +57,7 @@ Semver tags (e.g., `v1.2.3`) are rejected for date+train releases.
 
 ### API semver
 
-A release with `versioning: semver` uses **API semver** instead of date+train. The format has two shapes based on stability tier:
+An audience mapped to `semver` in `audiences` uses **API semver** instead of date+train. The format has two shapes based on stability tier:
 
 **Beta (major 0):** three components — `v0.<MINOR>.<PATCH>[-channel[.N]]`
 
@@ -107,9 +109,9 @@ The publish step generates a per-audience API surface diff against **two** basel
 
 - Generation requires (a) a previous GitHub Release for the same audience tag prefix in the matching baseline category and (b) `oasdiff` on `PATH`.
 - Mechanism: `oasdiff changelog <prev-spec.yaml> <new-spec.yaml> -f markdown` (and `-f html`), post-processed in pure Python to insert a `## API Changes` section heading after the title, demote per-endpoint `## ` headings to `### `, and rewrite the H1 / `<title>` / `<div class="title">` to `API Changelog: <old-tag> (<old-short>) -> <new-tag> (<new-short>)`.
-- Output is written to `build/dist/<name>.changelog.stable.{md,html}` and `build/dist/<name>.changelog.latest.{md,html}` and uploaded under the same names without the `<name>.` prefix.
+- Output is written to `build/dist/<name>.changelog.stable.{md,html}` and `build/dist/<name>.changelog.latest.{md,html}` and uploaded under those names, labelled without the `<name>.` prefix. `spec.yaml` and `stainless.yml` are labels too: the spec and Stainless assets keep their `<name>.yaml` and `<name>.stainless.yml` file names.
 - Every release diffs against two baselines: (a) the most recent stable (non-prerelease) prior release for the audience, producing the `changelog.stable` pair, and (b) the most recent prior release of any kind, producing the `changelog.latest` pair. For a stable release whose immediate predecessor is also stable, the two pairs are byte-identical (both files are still emitted so consumers can rely on a stable filename).
-- A first-stable release for an audience that has prior pre-releases but no prior stable release emits **only** the `changelog.latest` pair; the `changelog.stable` pair is omitted and a notice is printed.
+- A first-stable release for an audience that has prior pre-releases but no prior stable release emits **only** the `changelog.latest` pair; the `changelog.stable` pair is omitted.
 - First-time releases for an audience (no prior release of any kind) skip both pairs and print `No prior release for audience '<a>'; skipping changelog generation.`; the publish itself still succeeds.
 - Failures during generation (binary missing, oasdiff non-zero exit, prior-asset download failure) abort the publish before any GitHub Release is created. If the first pair succeeds and the second fails, the first pair's files remain on disk but are never uploaded; the next attempt overwrites them.
 

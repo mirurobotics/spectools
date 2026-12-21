@@ -47,8 +47,7 @@ def _clean_dist(path: Path) -> None:
 
 @dataclass(frozen=True)
 class _Checkout:
-    head: str
-    dirty: bool
+    commit: GitCommit
     tag: str
     tag_sha: str
 
@@ -66,7 +65,7 @@ def build_target(
         tag, semver=target.semver, expected_audience=target.audience
     )
     tag_sha = git.tag_commit(tag)
-    checkout = _Checkout(head=commit.sha, dirty=commit.dirty, tag=tag, tag_sha=tag_sha)
+    checkout = _Checkout(commit=commit, tag=tag, tag_sha=tag_sha)
     release_version = _pick_version(target, parsed.version_token, checkout, snapshot)
     if release_version is None:
         return
@@ -81,7 +80,6 @@ def build_target(
         out_dir=out_dir,
         target=target,
         api_version=parsed.api_version,
-        commit_sha=f"dirty-{commit.sha}" if commit.dirty else commit.sha,
         release=release,
     )
     stainless.build_stainless_target(
@@ -92,7 +90,7 @@ def build_target(
 def _pick_version(
     target: ReleaseTarget, version: str, checkout: _Checkout, snapshot: bool
 ) -> str | None:
-    if not checkout.dirty and checkout.tag_sha == checkout.head:
+    if not checkout.commit.dirty and checkout.tag_sha == checkout.commit.sha:
         return version
     if not snapshot:
         write_line(_skip_msg(target, checkout))
@@ -105,7 +103,7 @@ def _skip_msg(target: ReleaseTarget, checkout: _Checkout) -> str:
     return (
         f"Skipping {target.name} release since "
         f"tag {checkout.tag} commit {checkout.tag_sha[:7]} "
-        f"is not the current commit {checkout.head[:7]}"
+        f"is not the current commit {checkout.commit.sha[:7]}"
     )
 
 
@@ -113,7 +111,7 @@ def _snapshot_msg(target: ReleaseTarget, checkout: _Checkout) -> str:
     return (
         f"Marking {target.name} release as snapshot since "
         f"tag {checkout.tag} commit {checkout.tag_sha[:7]} "
-        f"is not the current commit {checkout.head[:7]}"
+        f"is not the current commit {checkout.commit.sha[:7]}"
     )
 
 
@@ -123,17 +121,17 @@ def _write_target(
     out_dir: Path,
     target: ReleaseTarget,
     api_version: str,
-    commit_sha: str,
     release: ReleaseMetadata,
 ) -> None:
+    commit = release.git_commit
     src = root / target.src
     dest = out_dir / target.dest
     rendered = spec.render(
         template=src.read_text(),
         api_version=api_version,
         release_version=release.release_version,
-        commit=commit_sha,
-        git_commit=release.git_commit.to_dict(),
+        commit=f"dirty-{commit.sha}" if commit.dirty else commit.sha,
+        git_commit=commit.to_dict(),
         build_info=release.build_info.to_dict(),
     )
     dest.write_text(rendered, encoding="utf-8")

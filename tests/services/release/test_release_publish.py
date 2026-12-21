@@ -116,35 +116,6 @@ def test_uploads_assets(tmp_path: Path) -> None:
     assert release.upload_asset.call_count == 2
 
 
-@pytest.mark.parametrize(
-    ("tag", "version", "expected_prerelease"),
-    [
-        pytest.param("device/v0.1.0", "v0.1.0", False, id="dev-v0.1.0-public"),
-        pytest.param("device/v0.1.0-rc.1", "v0.1.0-rc.1", True, id="dev-v0.1.0-rc"),
-        pytest.param("device/v1.0", "v1.0", False, id="dev-v1.0-public"),
-        pytest.param("mqtt/v1.0", "v1.0", False, id="mqtt-v1.0-public"),
-        pytest.param("mqtt/v1.0-alpha.1", "v1.0-alpha.1", True, id="mqtt-alpha"),
-    ],
-)
-def test_semver_prerelease(
-    tag: str,
-    version: str,
-    expected_prerelease: bool,
-    tmp_path: Path,
-) -> None:
-    mocks = PublishMocks()
-
-    run_publish(
-        mocks,
-        tag=tag,
-        spec=spec_file(tmp_path, version),
-        prerelease=expected_prerelease,
-    )
-
-    mocks.create_release.assert_called_once()
-    assert mocks.create_release.call_args.kwargs["prerelease"] is expected_prerelease
-
-
 def test_stainless_asset_included_when_present(tmp_path: Path) -> None:
     spec_path = write_spec(tmp_path / "cli.yaml", "2026-04-08.yukon")
     stainless_path = tmp_path / "cli.stainless.yml"

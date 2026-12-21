@@ -17,7 +17,8 @@ _BAD_CONFIG: Final = (
     "relative stainless config and an optional release (a name and an audience "
     "listed in audiences, the name by default); optional audiences mapping each "
     "to date-train or semver; and an optional repository owner/name. Release "
-    "names must be unique."
+    "names must be unique, and names and audiences may hold only letters, digits, "
+    "'.', '_' and '-'."
 )
 _LIST_DEVICES: Final = (
     "paths:\n  /devices:\n    get:\n      description: List devices.\n"

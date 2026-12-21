@@ -75,6 +75,8 @@ def _find_candidates(
     for release in releases:
         if not release.tag_name.startswith(prefix) or release.tag_name == current_tag:
             continue
+        if release.draft:
+            continue
         if found.latest is None:
             found.latest = release
         if found.stable is None and not release.prerelease:

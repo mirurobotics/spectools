@@ -47,11 +47,13 @@ def make_release(
     tag_name: str,
     prerelease: bool,
     assets: list[SimpleNamespace] | None = None,
+    draft: bool = False,
 ) -> SimpleNamespace:
     asset_list = assets if assets is not None else []
     return SimpleNamespace(
         tag_name=tag_name,
         prerelease=prerelease,
+        draft=draft,
         get_assets=lambda assets=asset_list: assets,
     )
 

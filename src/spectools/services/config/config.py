@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Required, TypedDict, TypeGuard
@@ -9,12 +10,14 @@ _TOP_KEYS: Final = frozenset(("specs", "repository", "audiences"))
 _SPEC_KEYS: Final = frozenset(("path", "stainless", "release"))
 _RELEASE_KEYS: Final = frozenset(("name", "audience"))
 _VERSIONINGS: Final = frozenset(("date-train", "semver"))
+_NAME_PATTERN: Final = r"[A-Za-z0-9][A-Za-z0-9._-]*"
 _BAD_CONFIG: Final = (
     "Must hold specs: a list of entries, each with a relative path, an optional "
     "relative stainless config and an optional release (a name and an audience "
     "listed in audiences, the name by default); optional audiences mapping each "
     "to date-train or semver; and an optional repository owner/name. Release "
-    "names must be unique."
+    "names must be unique, and names and audiences may hold only letters, digits, "
+    "'.', '_' and '-'."
 )
 
 
@@ -94,9 +97,13 @@ def _is_document(value: object) -> TypeGuard[_Document]:
 
 def _is_audiences(value: object) -> TypeGuard[dict[str, str]]:
     return isinstance(value, dict) and all(
-        isinstance(audience, str) and versioning in _VERSIONINGS
+        _is_name(audience) and versioning in _VERSIONINGS
         for audience, versioning in value.items()
     )
+
+
+def _is_name(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(_NAME_PATTERN, value) is not None
 
 
 def _is_spec_list(value: object, audiences: dict[str, str]) -> bool:
@@ -127,7 +134,7 @@ def _is_release(value: object, audiences: dict[str, str]) -> bool:
         isinstance(value, dict)
         and "name" in value
         and set(value) <= _RELEASE_KEYS
-        and all(isinstance(field, str) and field for field in value.values())
+        and all(_is_name(field) for field in value.values())
         and value.get("audience", value["name"]) in audiences
     )
 

@@ -125,6 +125,29 @@ def test_snapshot_writes_meta(
     assert parsed_yaml["info"]["x-build"] == {"built_at": "2026-02-24T00:00:00+00:00"}
 
 
+def test_snapshot_marks_dirty(target: ReleaseTarget, tmp_path: Path) -> None:
+    out_dir = _write_spec_template(tmp_path, target)
+    dirty = GitCommit("example/apis", "current-sha", "msg", "dev", "main", True)
+
+    with (
+        _patch_git(tag="cli/2026-02-23.yukon", tag_sha="current-sha"),
+        _patch_parsed_tag("2026-02-23.yukon"),
+        _patch_release_metadata(),
+        mock.patch(f"{_BUILD}.stainless.build_stainless_target"),
+    ):
+        release_build.build_target(
+            root=tmp_path,
+            out_dir=out_dir,
+            target=target,
+            commit=dirty,
+            snapshot=True,
+        )
+
+    info = yaml.safe_load((out_dir / "cli.yaml").read_text())["info"]
+    assert info["x-release-version"] == "2026-02-23.yukon-next"
+    assert info["description"] == "dirty-current-sha"
+
+
 def test_target_bad_tag(target: ReleaseTarget) -> None:
     with (
         _patch_git(tag="cli/not-a-version", tag_sha="current-sha"),
@@ -283,6 +306,7 @@ def _spec_template() -> str:
         '  version: "$API_VERSION$"\n'
         '  x-release-version: "$RELEASE_VERSION$"\n'
         '  x-git-commit: "$API_GIT_COMMIT$"\n'
+        '  description: "$API_GIT_COMMIT$"\n'
         "  x-build: {}\n"
     )
 

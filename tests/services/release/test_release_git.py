@@ -105,7 +105,7 @@ def test_commit_subjects(stdout: str, expected: list[str]) -> None:
         "--format=%s",
         "cli/v0.5.1..cli/v0.6.0",
         "--",
-        "apis/apps/backend-server/cli/openapi.gen.yaml",
+        ":(top)apis/apps/backend-server/cli/openapi.gen.yaml",
     )
     assert subjects == expected
 

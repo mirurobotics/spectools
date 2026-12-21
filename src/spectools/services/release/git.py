@@ -20,7 +20,9 @@ def tag_commit(tag: str) -> str:
 
 
 def commit_subjects(*, old_tag: str, new_tag: str, path: Path) -> list[str]:
-    out = _run("git", "log", "--format=%s", f"{old_tag}..{new_tag}", "--", str(path))
+    out = _run(
+        "git", "log", "--format=%s", f"{old_tag}..{new_tag}", "--", f":(top){path}"
+    )
     return out.splitlines()
 
 
