@@ -5,7 +5,12 @@ from pathlib import Path
 from typing import Final
 
 from spectools.services.config.config import InvalidInputError, read_config
-from spectools.services.lint.lint import invalid_input, run_lint, run_lint_repo
+from spectools.services.lint.lint import (
+    StainlessPair,
+    invalid_input,
+    run_lint,
+    run_lint_repo,
+)
 from spectools.services.lint.rules import describe_rules
 from spectools.services.output.output import write_line
 
@@ -47,11 +52,11 @@ def add_lint_commands(
     rules.set_defaults(handler=_run_rules)
 
 
-def _stainless_pair(text: str) -> tuple[Path, Path]:
+def _stainless_pair(text: str) -> StainlessPair:
     spec, found, config = text.partition("=")
     if not (found and spec and config):
         raise argparse.ArgumentTypeError(f"expected SPEC=CONFIG, got {text!r}")
-    return Path(spec), Path(config)
+    return StainlessPair(Path(spec), Path(config))
 
 
 def _run_lint(args: argparse.Namespace) -> None:

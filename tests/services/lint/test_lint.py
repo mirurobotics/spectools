@@ -4,7 +4,7 @@ from typing import Final
 import pytest
 
 from spectools.services.lint.analysis.analysis import Finding, Rule
-from spectools.services.lint.lint import run_lint, run_lint_repo
+from spectools.services.lint.lint import StainlessPair, run_lint, run_lint_repo
 
 _SCALAR_VARNAMES: Final = (
     "components:\n  schemas:\n"
@@ -117,6 +117,15 @@ def test_run_lint_dedups_and_sorts(in_tmp: Path) -> None:
     ]
 
 
+def test_run_lint_sorts_by_path_before_rule(in_tmp: Path) -> None:
+    spec = _write(in_tmp / "a.yaml", _SCALAR_VARNAMES)
+    findings = run_lint([in_tmp / "missing.yaml", spec])
+    assert [(finding.rule, finding.path) for finding in findings] == [
+        (Rule.VARNAMEPARITY, "a.yaml"),
+        (Rule.INVALIDINPUT, "missing.yaml"),
+    ]
+
+
 def test_run_lint_keeps_paths_outside_cwd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -128,7 +137,7 @@ def test_run_lint_keeps_paths_outside_cwd(
 def test_run_lint_checks_stainless_config(in_tmp: Path) -> None:
     spec = _write(in_tmp / "spec.yaml", _LIST_DEVICES)
     config = _write(in_tmp / "cli.yml", "resources: {}\n")
-    assert run_lint([spec], [(Path("./spec.yaml"), config)]) == [
+    assert run_lint([spec], [StainlessPair(Path("./spec.yaml"), config)]) == [
         Finding(
             Rule.STAINLESSROUTES,
             "spec.yaml",
@@ -151,7 +160,7 @@ def test_run_lint_reports_broken_stainless_config(
     config = in_tmp / "cli.yml"
     if text is not None:
         _write(config, text)
-    findings = run_lint([spec], [(spec, config)])
+    findings = run_lint([spec], [StainlessPair(spec, config)])
     assert [(finding.rule, finding.path) for finding in findings] == [
         (Rule.INVALIDINPUT, "cli.yml"),
         (Rule.VARNAMEPARITY, "spec.yaml"),
@@ -164,7 +173,11 @@ def test_run_lint_reports_unmatched_stainless_specs(in_tmp: Path) -> None:
     routes = "resources:\n  devices:\n    methods:\n      purge: delete /devices\n"
     first = _write(in_tmp / "first.yml", routes)
     second = _write(in_tmp / "second.yml", "resources: {}\n")
-    pairs = [(spec, first), (Path("spec.yaml"), second), (Path("b.yaml"), first)]
+    pairs = [
+        StainlessPair(spec, first),
+        StainlessPair(Path("spec.yaml"), second),
+        StainlessPair(Path("b.yaml"), first),
+    ]
     findings = run_lint([spec], pairs)
     assert findings[:2] == [
         Finding(

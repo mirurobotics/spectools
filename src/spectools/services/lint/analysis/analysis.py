@@ -48,10 +48,6 @@ class Finding:
     def __str__(self) -> str:
         return f"ERROR {self.rule} {self.path} :: {self.message}"
 
-    def sort_key(self) -> tuple[str, str, str]:
-        """Order findings by file, then rule, then message."""
-        return (self.path, self.rule, self.message)
-
 
 @dataclass(frozen=True)
 class Operation:
@@ -195,8 +191,7 @@ class CheckInput:
         target = component_ref(node)
         if target is None:
             return node
-        section, name = target
-        return self.components(section).get(name)
+        return self.components(target.section).get(target.name)
 
     def expansions(self) -> list[Expansion]:
         """Return the *Expansion and *ListExpansion schemas."""
@@ -263,16 +258,22 @@ def schema_component(parameter: object) -> str | None:
 def named_component(node: object, section: str) -> str | None:
     """Return the component in section that a node's $ref names, if it names one."""
     target = component_ref(node)
-    return target[1] if target and target[0] == section and target[1] else None
+    return target.name if target and target.section == section and target.name else None
 
 
-def component_ref(node: object) -> tuple[str, str] | None:
+@dataclass(frozen=True)
+class ComponentRef:
+    section: str
+    name: str
+
+
+def component_ref(node: object) -> ComponentRef | None:
     """Split a node's local components $ref into section and name, if it has one."""
     ref = as_mapping(node).get("$ref")
     if not isinstance(ref, str) or not ref.startswith("#/components/"):
         return None
     section, _, name = ref.removeprefix("#/components/").partition("/")
-    return section, name
+    return ComponentRef(section, name)
 
 
 def _methods(item: object) -> list[tuple[str, dict[object, object]]]:

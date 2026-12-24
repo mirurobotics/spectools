@@ -74,7 +74,7 @@ def _search_suffixes(spec: CheckInput) -> dict[str, set[str]]:
     for name in spec.components("parameters"):
         parts = _split_search(str(name))
         if parts is not None:
-            suffixes.setdefault(parts[0], set()).add(parts[1])
+            suffixes.setdefault(parts.prefix, set()).add(parts.suffix)
     return suffixes
 
 
@@ -104,8 +104,7 @@ def _operation_pairs(
     parameters = spec.components("parameters")
     pairs: list[tuple[str, set[str]]] = []
     for _usage_text, refs in operations:
-        parts = [found for ref in refs if (found := _split_search(ref))]
-        prefixes = {prefix for prefix, _suffix in parts}
+        prefixes = {parts.prefix for ref in refs if (parts := _split_search(ref))}
         schemas = {
             schema
             for ref in refs
@@ -116,9 +115,15 @@ def _operation_pairs(
     return pairs
 
 
-def _split_search(name: str) -> tuple[str, str] | None:
+@dataclass(frozen=True)
+class _SearchParts:
+    prefix: str
+    suffix: str
+
+
+def _split_search(name: str) -> _SearchParts | None:
     prefix, found, suffix = name.partition("_search_")
-    return (prefix, suffix) if found and prefix and suffix else None
+    return _SearchParts(prefix, suffix) if found and prefix and suffix else None
 
 
 def _search_schema(spec: CheckInput, parameter: object) -> str:
