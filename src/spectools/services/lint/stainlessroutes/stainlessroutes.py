@@ -15,7 +15,7 @@ def check(spec: CheckInput) -> list[Finding]:
     """Report routes that only one of the spec and its Stainless config has."""
     if spec.stainless is None:
         return []
-    config = _config_routes(spec.stainless)
+    config_routes = _config_routes(spec.stainless)
     routes = {
         f"{operation.method} {operation.route}"
         for operation in spec.path_operations()
@@ -28,7 +28,7 @@ def check(spec: CheckInput) -> list[Finding]:
                 spec.path,
                 f"Route {route} is in Stainless config but not in OpenAPI spec",
             )
-            for route in sorted(config.active - routes)
+            for route in sorted(config_routes.active - routes)
         ),
         *(
             Finding(
@@ -36,7 +36,7 @@ def check(spec: CheckInput) -> list[Finding]:
                 spec.path,
                 f"Route {route} is in OpenAPI spec but not in Stainless config",
             )
-            for route in sorted(routes - config.active - config.skipped)
+            for route in sorted(routes - config_routes.active - config_routes.skipped)
         ),
     ]
 
