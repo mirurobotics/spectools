@@ -117,11 +117,13 @@ def test_run_lint_dedups_and_sorts(in_tmp: Path) -> None:
     ]
 
 
-def test_run_lint_sorts_by_path_before_rule(in_tmp: Path) -> None:
-    spec = _write(in_tmp / "a.yaml", _SCALAR_VARNAMES)
-    findings = run_lint([in_tmp / "missing.yaml", spec])
+def test_run_lint_sorts_by_path_then_rule(in_tmp: Path) -> None:
+    spec = _write(in_tmp / "a.yaml", _SCALAR_VARNAMES + _LIST_DEVICES)
+    config = _write(in_tmp / "cli.yml", "resources: {}\n")
+    findings = run_lint([in_tmp / "missing.yaml", spec], [StainlessPair(spec, config)])
     assert [(finding.rule, finding.path) for finding in findings] == [
         (Rule.VARNAMEPARITY, "a.yaml"),
+        (Rule.STAINLESSROUTES, "a.yaml"),
         (Rule.INVALIDINPUT, "missing.yaml"),
     ]
 
