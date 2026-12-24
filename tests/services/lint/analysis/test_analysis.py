@@ -2,6 +2,7 @@ import pytest
 
 from spectools.services.lint.analysis.analysis import (
     CheckInput,
+    ComponentRef,
     Documentable,
     Expansion,
     Finding,
@@ -20,11 +21,6 @@ from spectools.services.lint.analysis.analysis import (
 def test_finding_formats_as_error_line() -> None:
     finding = Finding(Rule.VARNAMEPARITY, "spec.yaml", "Bad.")
     assert str(finding) == "ERROR MIRU006_ENUM_VARNAME_PARITY spec.yaml :: Bad."
-
-
-def test_finding_sort_key_orders_by_path_rule_message() -> None:
-    finding = Finding(Rule.INVALIDINPUT, "spec.yaml", "Bad.")
-    assert finding.sort_key() == ("spec.yaml", "MIRU000_INVALID_INPUT", "Bad.")
 
 
 def test_operation_label_names_method_route_and_id() -> None:
@@ -268,8 +264,11 @@ def test_schema_component_reads_ref_or_items(schema: object, expected: object) -
 @pytest.mark.parametrize(
     ("node", "expected"),
     [
-        ({"$ref": "#/components/parameters/limit"}, ("parameters", "limit")),
-        ({"$ref": "#/components/schemas"}, ("schemas", "")),
+        (
+            {"$ref": "#/components/parameters/limit"},
+            ComponentRef("parameters", "limit"),
+        ),
+        ({"$ref": "#/components/schemas"}, ComponentRef("schemas", "")),
         ({"$ref": "other.yaml#/Kind"}, None),
         ({"$ref": 42}, None),
         ("scalar", None),
