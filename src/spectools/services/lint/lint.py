@@ -83,13 +83,6 @@ def _lint_file(file: Path, config: Path | None) -> list[Finding]:
     return [*problems, *run_checks(spec)]
 
 
-def _load_config(config: Path) -> dict[object, object]:
-    stainless = load_yaml(config)
-    if isinstance(stainless, dict):
-        return stainless
-    raise InvalidInputError(config, "Stainless config must be a mapping.")
-
-
 def invalid_input(file: Path, message: str) -> Finding:
     return Finding(Rule.INVALIDINPUT, _display_path(file), message)
 
@@ -99,3 +92,10 @@ def _display_path(file: Path) -> str:
         return file.resolve().relative_to(Path.cwd().resolve()).as_posix()
     except ValueError:
         return file.as_posix()
+
+
+def _load_config(config: Path) -> dict[object, object]:
+    stainless = load_yaml(config)
+    if isinstance(stainless, dict):
+        return stainless
+    raise InvalidInputError(config, "Stainless config must be a mapping.")
