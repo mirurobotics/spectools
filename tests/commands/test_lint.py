@@ -3,6 +3,7 @@ from typing import Final
 
 import pytest
 
+from spectools.commands.commanderror import CommandError
 from spectools.commands.root import run
 
 _CLEAN: Final = "components:\n  schemas:\n    Status:\n      enum: [a]\n"
@@ -17,9 +18,9 @@ def test_lint_prints_findings_and_fails(
 ) -> None:
     spec = tmp_path / "spec.yaml"
     spec.write_text(_UNEQUAL, encoding="utf-8")
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CommandError) as excinfo:
         run(["lint", str(spec)])
-    assert excinfo.value.code == "1 finding(s)"
+    assert str(excinfo.value) == "1 finding(s)"
     assert "MIRU006_ENUM_VARNAME_PARITY" in capsys.readouterr().out
 
 
@@ -40,9 +41,9 @@ def test_lint_reads_stainless_pairs(
     config = tmp_path / "cli.yml"
     routes = "resources:\n  items:\n    methods:\n      list: get /a\n"
     config.write_text(routes, encoding="utf-8")
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CommandError) as excinfo:
         run(["lint", str(spec), "--stainless", f"{spec}={config}"])
-    assert excinfo.value.code == "1 finding(s)"
+    assert str(excinfo.value) == "1 finding(s)"
     assert "MIRU018_STAINLESS_ROUTE_PARITY" in capsys.readouterr().out
 
 
@@ -53,16 +54,16 @@ def test_lint_reads_spectools_config_without_files(
     (tmp_path / "spec.yaml").write_text(_UNEQUAL, encoding="utf-8")
     config = "specs:\n  - path: spec.yaml\n"
     (tmp_path / "spectools.yaml").write_text(config, encoding="utf-8")
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CommandError) as excinfo:
         run(["lint"])
-    assert excinfo.value.code == "1 finding(s)"
+    assert str(excinfo.value) == "1 finding(s)"
     assert "MIRU006_ENUM_VARNAME_PARITY" in capsys.readouterr().out
 
 
 def test_lint_rejects_stainless_without_files() -> None:
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CommandError) as excinfo:
         run(["lint", "--stainless", "spec.yaml=cli.yml"])
-    assert excinfo.value.code == "--stainless needs the spec files it pairs with"
+    assert str(excinfo.value) == "--stainless needs the spec files it pairs with"
 
 
 @pytest.mark.parametrize("pair", ["spec.yaml", "=cli.yml", "spec.yaml="])
@@ -86,9 +87,9 @@ def test_specs_fails_without_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CommandError) as excinfo:
         run(["specs"])
-    assert excinfo.value.code == (
+    assert str(excinfo.value) == (
         "ERROR MIRU000_INVALID_INPUT spectools.yaml :: File does not exist."
     )
 

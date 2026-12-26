@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 from typing import Final
 
+from spectools.commands.commanderror import CommandError
 from spectools.services.config.config import InvalidInputError, read_config
 from spectools.services.lint.lint import (
     StainlessPair,
@@ -63,20 +64,20 @@ def _run_lint(args: argparse.Namespace) -> None:
     if args.files:
         findings = run_lint(args.files, args.stainless)
     elif args.stainless:
-        raise SystemExit("--stainless needs the spec files it pairs with")
+        raise CommandError("--stainless needs the spec files it pairs with")
     else:
         findings = run_lint_repo(Path())
     for finding in findings:
         write_line(str(finding))
     if findings:
-        raise SystemExit(f"{len(findings)} finding(s)")
+        raise CommandError(f"{len(findings)} finding(s)")
 
 
 def _run_specs(_args: argparse.Namespace) -> None:
     try:
         specs = read_config(Path()).specs
     except InvalidInputError as error:
-        raise SystemExit(str(invalid_input(error.path, error.message))) from error
+        raise CommandError(str(invalid_input(error.path, error.message))) from error
     for spec in specs:
         write_line(spec.path.as_posix())
 
