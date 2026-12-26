@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from spectools.commands.commanderror import CommandError
 from spectools.services.release import build, publish
 
 
@@ -35,11 +36,11 @@ def _run_build(args: argparse.Namespace) -> None:
     try:
         build.run(snapshot=args.snapshot)
     except (RuntimeError, ValueError) as error:
-        raise SystemExit(f"Error: {error}") from error
+        raise CommandError(f"Error: {error}") from error
 
 
 def _run_publish(args: argparse.Namespace) -> None:
     try:
         publish.run(tag=args.tag, spec=args.spec)
     except (RuntimeError, ValueError) as error:
-        raise SystemExit(f"Error: {error}") from error
+        raise CommandError(f"Error: {error}") from error
