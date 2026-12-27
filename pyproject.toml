@@ -18,7 +18,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytools @ git+https://github.com/mirurobotics/pytools@b3b610307efcf9b0f6b0f95b57740bd334bf4a68",
-    "types-PyYAML==6.0.12.20261216",
+    "types-PyYAML==6.0.12.20261223",
     "types-requests==2.33.0.20261030",
 ]
 
